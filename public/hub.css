@@ -284,3 +284,51 @@ img.fit{object-fit:contain!important;background:#fff}
   .btab{flex:1 1 0;min-width:0;padding:0 2px;font-size:14px;gap:4px}
   .btab i{padding:1px 6px;font-size:11px}
 }
+
+/* 맨 위 머리: 옅은 그림자로 구분 */
+.strip{background:#fff;border-bottom:1px solid #E4EAF2;box-shadow:0 2px 10px rgba(22,33,63,.10)}
+.msearch{background:#fff}
+/* 상품 한 줄: 썸네일 옆에 내용 */
+.item{flex-wrap:nowrap;align-items:flex-start;padding:14px;gap:14px}
+.item .pic{flex:0 0 150px;width:150px}
+.item .body{flex:1 1 auto;gap:3px}
+.item h3{font-size:16.5px;line-height:1.35}
+.item p{font-size:13.5px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.item .buy{display:flex;align-items:center;gap:12px;margin-top:6px;flex-wrap:wrap}
+.item .buy .go{min-height:40px;padding:0 14px;font-size:14px}
+.item .price{font-size:16px}
+/* 홈 추천 배너 */
+.herow{padding-top:14px}
+.hero{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:16px}
+.hero::-webkit-scrollbar{display:none}
+.slide{flex:0 0 min(560px,100%);scroll-snap-align:start;display:flex;gap:14px;align-items:center;padding:14px;border-radius:16px;background:#16213F;color:#fff}
+.slide:hover{color:#fff}
+.simg{flex:0 0 42%;aspect-ratio:4/3;border-radius:10px;overflow:hidden;background:#0E1630;position:relative}
+.simg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sbody{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:5px}
+.stag{font-size:12px;font-weight:700;color:#FFD93B}
+.sbody b{font-size:17px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sbody .rate{font-size:13px;color:#DCE3F0}
+.sbuy{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px}
+.sprice{font-size:18px;font-weight:900}
+.sgo{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:999px;background:#FFD93B;color:#16213F;font-size:13.5px;font-weight:800}
+/* 동그란 바로가기 */
+.qm{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:14px 6px;padding-top:18px;padding-bottom:6px}
+.q{display:flex;flex-direction:column;align-items:center;gap:6px;color:#16213F;font-size:13px;font-weight:700;text-align:center;min-height:44px}
+.qi{width:56px;height:56px;border-radius:50%;background:#EEF2F8;display:flex;align-items:center;justify-content:center}
+.qi svg{width:28px;height:28px;color:#16213F}
+.q:hover .qi{background:#16213F}.q:hover .qi svg{color:#fff}
+@media(max-width:720px){
+  .item{padding:12px;gap:12px}
+  .item .pic{flex-basis:104px;width:104px}
+  .item h3{font-size:15px}
+  .item .src{font-size:12px}
+  .item .buy .go{min-height:40px;font-size:13.5px}
+  .slide{flex-basis:100%;padding:12px;gap:12px}
+  .sbody b{font-size:15px}
+  .sprice{font-size:16px}
+  .qm{grid-template-columns:repeat(5,minmax(0,1fr));gap:14px 4px}
+  .qi{width:52px;height:52px}
+  .q{font-size:12.5px}
+}
+.sbody .rate,.sbody .rate *{color:#DCE3F0}

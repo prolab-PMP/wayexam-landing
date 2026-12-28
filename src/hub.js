@@ -25,6 +25,8 @@ const DATA = path.join(__dirname, '..', 'data');
 const readJson = (f) => JSON.parse(fs.readFileSync(path.join(DATA, f), 'utf8'));
 const TAX = readJson('taxonomy.json');
 let CSS_V = '1';
+let LOGO_V = '1';
+try { LOGO_V = Math.round(fs.statSync(path.join(__dirname, '..', 'public', 'logo-wayexam.svg')).mtimeMs).toString(36); } catch (e) { /* 그대로 둔다 */ }
 try { CSS_V = Math.round(fs.statSync(path.join(__dirname, '..', 'public', 'hub.css')).mtimeMs).toString(36); } catch (e) { /* 그대로 둔다 */ }
 const RAW = readJson('items.json');
 const RAW_POSTS = readJson('posts.json');
@@ -102,7 +104,7 @@ function page({ title, desc, canonical, body, jsonld, home }) {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.svg?v=${LOGO_V}" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta property="og:image" content="${SITE}/icon-512.png">
 <link rel="stylesheet" href="/hub.css?v=${CSS_V}">
@@ -110,7 +112,7 @@ ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(
 </head>
 <body>
 <div class="strip"><div class="wrap">
-<a class="logo" href="/" aria-label="wayexam 홈"><img src="/logo-wayexam.svg" alt="wayexam" width="187" height="35"></a><span class="muted tag hide-m">자격증 허브</span>
+<a class="logo" href="/" aria-label="wayexam 홈"><img src="/logo-wayexam.svg?v=${LOGO_V}" alt="wayexam" width="179" height="35"></a><span class="muted tag hide-m">자격증 허브</span>
 <div class="mini">
 <form class="search hide-m" role="search" action="/search" method="get"><label for="q" style="position:absolute;left:-9999px">자격증 검색</label><input id="q" name="q" type="search" placeholder="자격증 검색"><button type="submit">검색</button></form>
 <a href="/soon">로그인</a><a href="/soon">회원가입</a>
@@ -201,6 +203,24 @@ function appsSection() {
 <div class="row">${APPS.slice(0, 12).map(appCard).join('')}</div></section>`;
 }
 
+// 홈 맨 위 추천 배너: 자체 상품을 한 장씩 넘겨 본다
+function heroSection() {
+  const picks = ITEMS.filter((i) => i.own && okImg(i.thumb) && i.kind === 'note').slice(0, 6);
+  if (!picks.length) return '';
+  const slide = (i, n) => `<a class="slide" href="${esc(i.url)}" ${ext}>
+<span class="simg">${IMG(i.thumb)}</span>
+<span class="sbody"><span class="stag">추천 ${n + 1}/${picks.length} · ProLab</span><b>${esc(i.title)}</b>${rate(i, false)}
+<span class="sbuy">${i.price ? `<span class="sprice">${esc(i.price)}</span>` : ''}<span class="sgo">구매하러 가기 ›</span></span></span></a>`;
+  return `<section class="wrap herow" aria-label="추천 서브노트"><div class="hero" id="hero">${picks.map(slide).join('')}</div></section>
+<script>(function(){var c=document.getElementById('hero');if(!c||matchMedia('(prefers-reduced-motion: reduce)').matches)return;var t=setInterval(function(){var s=c.querySelector('.slide');if(!s)return;var n=c.scrollLeft+s.offsetWidth+12;if(n>c.scrollWidth-c.clientWidth+8)n=0;c.scrollTo({left:n,behavior:'smooth'})},4500);['pointerdown','touchstart','wheel'].forEach(function(e){c.addEventListener(e,function(){clearInterval(t)},{once:true,passive:true})})})();</script>`;
+}
+// 동그란 바로가기
+const QUICK = [
+  ['시험종류', '/types', 'tree'], ['서브노트', '/types?k=note', 'note'], ['동영상', '/types?k=video', 'screen'], ['인강', '/types?k=lecture', 'cap'], ['교재', '/types?k=book', 'book'],
+  ['무료 자료', '/types?k=free', 'down'], ['게시판', '/board', 'clip'], ['출제기준', '/criteria', 'scale'], ['공부 앱', '/apps', 'gear'], ['기출후기', '/soon', 'cert'],
+];
+const quickMenu = () => `<nav class="wrap qm" aria-label="바로가기">${QUICK.map(([n, h, ic]) => `<a class="q" href="${h}"><span class="qi">${svg(ic)}</span><span>${n}</span></a>`).join('')}</nav>`;
+
 const certBox = (c, kind, fallbackIcon) => {
   const n = byCert(c).filter((i) => kind === 'all' || i.kind === kind).length;
   const label = n ? `자료 ${n}건` : (kind === 'all' ? '전체 자료 보기' : `${KIND[kind].name} 보기`);
@@ -211,14 +231,12 @@ const stepTitle = (kind, text) => (kind === 'all' ? text : `${KIND[kind].name} �
 
 // 홈: 상단 탭(1단계) + 추천 썸네일 + 게시판. 탭을 누르면 /types 로 넘어간다.
 function home(req, res) {
-  const body = `${header(true)}
+  const body = `${heroSection()}
+${quickMenu()}
 ${HOME_ROWS.map(rowSection).join('\n')}
 ${appsSection()}
 ${boardSection(POSTS.slice(0, 8), '게시판', true)}
-<section class="wrap two" style="padding-top:16px">
-<a class="big" href="/criteria"><span><b>출제기준·제도 변경</b><span>바뀌는 출제기준과 응시자격을 따로 모았습니다</span></span><span aria-hidden="true" style="font-size:24px">›</span></a>
-<a class="big" href="/soon"><span><b>CBT 기출후기</b><span>기억나는 주제를 적으면 검수 후 포인트 적립</span></span><span class="pill dark" style="border-color:#0B7D42;background:#0B7D42">후기 쓰기</span></a>
-</section>`;
+<div style="height:40px"></div>`;
   res.send(page({
     home: true,
     title: 'wayexam — 기술사·전문자격 자료 허브',
@@ -291,9 +309,8 @@ function itemRow(i) {
   const src = [i.own ? 'ProLab 자체 상품' : `출처 ${i.source || ''}`, i.seller && !i.own ? i.seller : '', i.checkedAt ? `${i.checkedAt} 확인` : ''].filter(Boolean).join(' · ');
   return `<article class="item${i.own ? ' own' : ''}">${okImg(i.thumb) ? IMG(i.thumb, 'pic') : ''}<div class="body">
 <span class="src">${i.own ? '<span class="badge">ProLab</span> ' : ''}${esc(src)}</span>
-<h3>${esc(i.title)}</h3>${rate(i, true)}${i.summary ? `<p><b>요약</b> ${esc(i.summary)}</p>` : ''}</div>
-${i.price ? `<span class="price">${esc(i.price)}</span>` : ''}
-<a class="go" href="${esc(i.url)}" ${ext}>${i.own ? '구매하러 가기' : '원문 사이트에서 보기'} ↗</a></article>`;
+<h3>${esc(i.title)}</h3>${rate(i, true)}${i.summary ? `<p>${esc(i.summary)}</p>` : ''}
+<span class="buy">${i.price ? `<span class="price">${esc(i.price)}</span>` : ''}<a class="go" href="${esc(i.url)}" ${ext}>${i.own ? '구매하러 가기' : '원문 사이트에서 보기'} ↗</a></span></div></article>`;
 }
 
 function cert(req, res, next) {
