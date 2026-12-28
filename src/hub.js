@@ -147,7 +147,7 @@ function rowSection(kind) {
     ? `<div class="row">${items.map(card).join('')}</div>`
     : `<p class="empty">${k.name} 자료를 수집하고 있습니다.</p>`;
   return `<section class="wrap sec" id="row-${kind}">
-<div class="sec-h"><h2>추천 ${k.name}</h2><span class="muted" style="font-size:14px">${k.sub}</span><a class="more" href="/list/${kind}">전체 보기 ›</a></div>
+<div class="sec-h"><h2>추천 ${k.name}</h2><span class="sub">${k.sub}</span><a class="more" href="/list/${kind}">전체 보기 ›</a></div>
 ${inner}</section>`;
 }
 
@@ -159,10 +159,11 @@ function postRow(p) {
 <span class="pbody"><span class="ptype">${POST_TYPES[p.type]}</span><b>${esc(p.title)}</b>${p.summary ? `<span class="psum">${esc(p.summary)}</span>` : ''}<span class="meta">${esc(meta)} ↗</span></span></a>`;
 }
 
+// 홈 게시판: 제목만 한 줄씩. 자세한 내용은 /board 와 원문에서 본다.
 function boardSection(posts, title, more) {
   return `<section class="wrap sec" id="board">
-<div class="sec-h"><h2>${title}</h2><span class="muted" style="font-size:14px">카페·블로그·커뮤니티의 합격수기와 질문</span>${more ? '<a class="more" href="/board">전체 보기 ›</a>' : ''}</div>
-${posts.length ? `<div class="g2">${posts.map(postRow).join('')}</div>` : '<p class="empty">게시글을 수집하고 있습니다.</p>'}
+<div class="sec-h"><h2>${title}</h2>${more ? '<a class="more" href="/board">전체 보기 ›</a>' : ''}</div>
+${posts.length ? `<ul class="titles">${posts.map((p) => `<li><a href="${esc(p.url)}" ${ext}>${esc(p.title)}</a></li>`).join('')}</ul>` : '<p class="empty">게시글을 수집하고 있습니다.</p>'}
 </section>`;
 }
 
