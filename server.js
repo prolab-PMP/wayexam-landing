@@ -32,6 +32,12 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 app.set('trust proxy', 1);
 
+// wayexam.com 이 아닌 주소(미리보기 등)는 검색엔진에 잡히지 않게 한다
+app.use((req, res, next) => {
+  if (!/(^|\.)wayexam\.com$/i.test(req.hostname || '')) res.set('X-Robots-Tag', 'noindex, nofollow');
+  next();
+});
+
 // ────────────────────────────────────────────────────────────────────
 // /ads.txt — required for AdSense site ownership verification
 // ────────────────────────────────────────────────────────────────────
