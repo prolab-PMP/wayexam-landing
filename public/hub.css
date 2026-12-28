@@ -16,7 +16,8 @@ h1,h2,h3,p{margin:0}
 .cta:hover{color:#fff;background:#096636}
 .head{border-bottom:1px solid #D9E1EC}
 .head .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;padding-top:12px;padding-bottom:12px}
-.logo{font-size:24px;font-weight:900;color:#16213F;letter-spacing:-.5px}
+.logo{display:inline-flex;align-items:center;line-height:0}
+.logo img{height:35px;width:auto;display:block}
 .logo:hover{color:#16213F}
 .head .tag{font-size:14px}
 .acct{display:flex;gap:8px}

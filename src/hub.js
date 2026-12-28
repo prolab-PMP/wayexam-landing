@@ -95,6 +95,9 @@ function page({ title, desc, canonical, body, jsonld }) {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:image" content="${SITE}/icon-512.png">
 <link rel="stylesheet" href="/hub.css">
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>` : ''}
 </head>
@@ -123,7 +126,7 @@ function header(withTabs) {
     ? `<nav class="tabs g6" aria-label="카테고리">${KINDS.map((k) => `<a class="tab" href="${typesHref(k.id)}">${svg(k.icon)}<span>${k.name}</span></a>`).join('')}</nav>`
     : '';
   return `<header class="head"><div class="wrap">
-<a class="logo" href="/">wayexam</a><span class="muted tag">자격증 허브</span>
+<a class="logo" href="/" aria-label="wayexam 홈"><img src="/logo-wayexam.svg" alt="wayexam" width="187" height="35"></a><span class="muted tag">자격증 허브</span>
 ${tabs}
 </div></header>`;
 }
