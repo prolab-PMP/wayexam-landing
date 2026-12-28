@@ -1,9 +1,10 @@
 /**
  * wayexam 자격증 허브 — 서버 렌더링
  *
- *   /                  홈: 1단계(시험종류) 선택 + 추천 썸네일 + 게시판
- *   /type/:id          2단계: 분야 선택 (분야가 하나뿐이면 바로 종목)
- *   /type/:id/:gi      3단계: 종목 선택
+ *   /                  홈: 1단계(상단 탭) 선택 + 추천 썸네일 + 게시판
+ *   /types             2단계: 시험종류 선택 (기술사·기사·기능장 …)
+ *   /type/:id          3단계: 분야 선택 (분야가 하나뿐이면 바로 종목)
+ *   /type/:id/:gi      4단계: 종목 선택
  *   /cert/:name        자격증 상세: 서브노트·동영상·인강·교재·무료 자료·게시글
  *   /list/:kind        종류별 전체 목록
  *   /board             게시판 모음 (합격수기 · 질문·고민)
@@ -57,6 +58,7 @@ const byCert = (c) => ITEMS.filter((i) => i.cert === c);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const kq = (k) => (k && k !== 'all' ? '?k=' + k : '');
 const certHref = (c, kind) => `/cert/${encodeURIComponent(c)}${kind && kind !== 'all' ? '#' + kind : ''}`;
+const typesHref = (k) => `/types${kq(k)}`;
 const typeHref = (t, k) => `/type/${t}${kq(k)}`;
 const groupHref = (t, gi, k) => `/type/${t}/${gi}${kq(k)}`;
 const ext = 'target="_blank" rel="noopener nofollow"';
@@ -100,16 +102,14 @@ ${body}
 </html>`;
 }
 
-// 탭은 지금 보는 페이지(base)에서 종류만 바꾼다. 자격증 상세에서는 그 페이지의 해당 구역으로 내려간다.
-function header(kind, base, anchorTypeId) {
-  const href = (k) => {
-    if (anchorTypeId) return k === 'all' ? typeHref(anchorTypeId) : '#' + k;
-    return (base || '/') + kq(k);
-  };
-  const tabs = KINDS.map((k) => `<a class="tab${k.id === kind ? ' on' : ''}" href="${href(k.id)}"${k.id === kind ? ' aria-current="page"' : ''}>${svg(k.icon)}<span>${k.name}</span></a>`).join('');
+// 큰 탭(1단계)은 홈에만 둔다. 다른 페이지는 로고만 있는 얇은 머리글에 그 단계의 선택만 보여 준다.
+function header(withTabs) {
+  const tabs = withTabs
+    ? `<nav class="tabs g6" aria-label="카테고리">${KINDS.map((k) => `<a class="tab" href="${typesHref(k.id)}">${svg(k.icon)}<span>${k.name}</span></a>`).join('')}</nav>`
+    : '';
   return `<header class="head"><div class="wrap">
 <a class="logo" href="/">wayexam</a><span class="muted tag">자격증 허브</span>
-<nav class="tabs g6" aria-label="카테고리">${tabs}</nav>
+${tabs}
 </div></header>`;
 }
 
@@ -174,15 +174,9 @@ const certBox = (c, kind, fallbackIcon) => {
 const kindOf = (req) => (KIND[req.query.k] ? req.query.k : 'all');
 const stepTitle = (kind, text) => (kind === 'all' ? text : `${KIND[kind].name} — ${text}`);
 
-// 1단계: 시험종류 선택 + 추천 썸네일 + 게시판
+// 홈: 상단 탭(1단계) + 추천 썸네일 + 게시판. 탭을 누르면 /types 로 넘어간다.
 function home(req, res) {
-  const kind = kindOf(req);
-  const types = TAX.types.map((t) => `<a class="type" href="${typeHref(t.id, kind)}"><b>${esc(t.name)}</b><span>${esc(t.desc)}</span>${svg(t.icon)}</a>`).join('');
-  const body = `${header(kind, '/')}
-<section class="wrap sec" id="tree">
-<div class="sec-h"><h1>${stepTitle(kind, '시험종류를 선택하세요')}</h1></div>
-<div class="g6">${types}</div>
-</section>
+  const body = `${header(true)}
 ${HOME_ROWS.map(rowSection).join('\n')}
 ${boardSection(POSTS.slice(0, 6), '게시판', true)}
 <section class="wrap" style="padding-top:16px;padding-bottom:48px">
@@ -195,9 +189,24 @@ ${boardSection(POSTS.slice(0, 6), '게시판', true)}
   }));
 }
 
-const typeNav = (cur, kind) => `<nav class="types" aria-label="시험종류">${TAX.types.map((x) => `<a class="pill${x.id === cur ? ' on' : ''}" href="${typeHref(x.id, kind)}">${esc(x.name)}</a>`).join('')}</nav>`;
+// 2단계: 시험종류 선택
+function types(req, res) {
+  const kind = kindOf(req);
+  const boxes = TAX.types.map((t) => `<a class="type" href="${typeHref(t.id, kind)}"><b>${esc(t.name)}</b><span>${esc(t.desc)}</span>${svg(t.icon)}</a>`).join('');
+  const body = `${header()}
+<section class="wrap sec" style="padding-bottom:56px">
+<nav class="crumb" aria-label="현재 위치"><a href="/">홈</a> › ${KIND[kind].name}</nav>
+<div class="sec-h"><h1>${stepTitle(kind, '시험종류를 선택하세요')}</h1></div>
+<div class="g6">${boxes}</div>
+</section>`;
+  res.send(page({
+    title: `${kind === 'all' ? '시험종류' : KIND[kind].name + ' — 시험종류'} 선택 | wayexam`,
+    desc: '기술사·기사·기능장·지도사·전문자격·국제자격 가운데 시험종류를 고르세요.',
+    canonical: '/types', body,
+  }));
+}
 
-// 2단계: 분야 선택. 분야가 하나뿐인 시험종류는 바로 종목을 보여 준다.
+// 3단계: 분야 선택. 분야가 하나뿐인 시험종류는 바로 종목을 보여 준다.
 function type(req, res, next) {
   const t = TAX.types.find((x) => x.id === req.params.id);
   if (!t) return next();
@@ -207,10 +216,9 @@ function type(req, res, next) {
   const boxes = single
     ? `<div class="g4">${t.groups[0].certs.map((c) => certBox(c, kind, t.icon)).join('')}</div>`
     : `<div class="g4">${t.groups.map((g, i) => `<a class="type" href="${groupHref(t.id, i, kind)}"><b>${esc(g.name)}</b><span>${g.certs.length}종목</span>${svg(iconName(g.certs[0], t.icon))}</a>`).join('')}</div>`;
-  const body = `${header(kind, `/type/${t.id}`)}
+  const body = `${header()}
 <section class="wrap sec" style="padding-bottom:56px">
-${typeNav(t.id, kind)}
-<nav class="crumb" aria-label="현재 위치"><a href="/${kq(kind)}">홈</a> › ${esc(t.name)}</nav>
+<nav class="crumb" aria-label="현재 위치"><a href="/">홈</a> › <a href="${typesHref(kind)}">${KIND[kind].name}</a> › ${esc(t.name)}</nav>
 <div class="sec-h"><h1>${stepTitle(kind, single ? `${t.name} 종목을 선택하세요` : `${t.name} 분야를 선택하세요`)}</h1><span class="muted" style="font-size:14px">${total}종목</span></div>
 ${boxes}
 </section>`;
@@ -221,18 +229,16 @@ ${boxes}
   }));
 }
 
-// 3단계: 종목 선택
+// 4단계: 종목 선택
 function group(req, res, next) {
   const t = TAX.types.find((x) => x.id === req.params.id);
   const gi = /^\d+$/.test(req.params.gi) ? Number(req.params.gi) : -1;
   const g = t && t.groups[gi];
   if (!g) return next();
   const kind = kindOf(req);
-  const others = t.groups.map((x, i) => `<a class="pill${i === gi ? ' on' : ''}" href="${groupHref(t.id, i, kind)}">${esc(x.name)}</a>`).join('');
-  const body = `${header(kind, `/type/${t.id}/${gi}`)}
+  const body = `${header()}
 <section class="wrap sec" style="padding-bottom:56px">
-<nav class="types" aria-label="분야">${others}</nav>
-<nav class="crumb" aria-label="현재 위치"><a href="/${kq(kind)}">홈</a> › <a href="${typeHref(t.id, kind)}">${esc(t.name)}</a> › ${esc(g.name)}</nav>
+<nav class="crumb" aria-label="현재 위치"><a href="/">홈</a> › <a href="${typesHref(kind)}">${KIND[kind].name}</a> › <a href="${typeHref(t.id, kind)}">${esc(t.name)}</a> › ${esc(g.name)}</nav>
 <div class="sec-h"><h1>${stepTitle(kind, `${g.name} 종목을 선택하세요`)}</h1><span class="muted" style="font-size:14px">${g.certs.length}종목</span></div>
 <div class="g4">${g.certs.map((c) => certBox(c, kind, t.icon)).join('')}</div>
 </section>`;
@@ -265,11 +271,12 @@ function cert(req, res, next) {
     const list = items.filter((i) => i.kind === k.id);
     return `<section class="list" id="${k.id}"><h2>${k.name}</h2>${list.length ? list.map(itemRow).join('') : `<p class="empty">등록된 ${k.name} 자료가 아직 없습니다.</p>`}</section>`;
   }).join('\n');
-  const body = `${header(null, null, info.type.id)}
+  const body = `${header()}
 <section class="wrap sec">
 <nav class="crumb" aria-label="현재 위치"><a href="/">홈</a> › <a href="${typeHref(info.type.id)}">${esc(info.type.name)}</a>${single ? '' : ` › <a href="${groupHref(info.type.id, gi)}">${esc(info.group.name)}</a>`} › ${esc(name)}</nav>
 <h1 class="title">${esc(name)}</h1>
 <p class="muted">자료 ${items.length}건${posts.length ? ` · 게시글 ${posts.length}건` : ''}</p>
+<nav class="types" aria-label="자료 종류">${kinds.map((k) => `<a class="pill" href="#${k.id}">${k.name}${items.some((i) => i.kind === k.id) ? ' ' + items.filter((i) => i.kind === k.id).length : ''}</a>`).join('')}<a class="pill" href="#board">게시판${posts.length ? ' ' + posts.length : ''}</a></nav>
 </section>
 <div class="wrap cols"><main>${sections}
 <section class="list" id="board"><h2>게시판</h2>${posts.length ? posts.map(postRow).join('') : `<p class="empty">${esc(name)} 합격수기와 질문을 수집하고 있습니다.</p>`}</section>
@@ -296,7 +303,7 @@ function list(req, res, next) {
   const items = byKind(k.id);
   const groups = new Map();
   items.forEach((i) => { const key = i.cert || '공통'; if (!groups.has(key)) groups.set(key, []); groups.get(key).push(i); });
-  const body = `${header(k.id, '/')}
+  const body = `${header()}
 <section class="wrap sec"><nav class="crumb"><a href="/">홈</a> › ${k.name}</nav><h1 class="title">${k.name}</h1><p class="muted">${k.sub} · ${items.length}건</p></section>
 <div class="wrap cols"><main>${items.length ? [...groups].map(([c, arr]) => `<section class="list"><h2>${CERT.has(c) ? `<a href="${certHref(c)}" style="color:inherit">${esc(c)}</a>` : esc(c)}</h2>${arr.map(itemRow).join('')}</section>`).join('\n') : `<p class="empty">${k.name} 자료를 수집하고 있습니다.</p>`}</main></div>`;
   res.send(page({ title: `${k.name} 전체 목록 | wayexam`, desc: `기술사·전문자격 ${k.name} 자료를 시험별로 모았습니다.`, canonical: `/list/${k.id}`, body }));
@@ -306,7 +313,7 @@ function board(req, res) {
   const t = POST_TYPES[req.query.t] ? req.query.t : '';
   const posts = POSTS.filter((p) => !t || p.type === t);
   const pills = [['', '전체'], ...Object.entries(POST_TYPES)].map(([id, n]) => `<a class="pill${id === t ? ' on' : ''}" href="/board${id ? '?t=' + id : ''}">${n}</a>`).join('');
-  const body = `${header(null, '/')}
+  const body = `${header()}
 <section class="wrap sec"><nav class="crumb"><a href="/">홈</a> › 게시판</nav><h1 class="title">게시판</h1>
 <p class="muted">카페·블로그·커뮤니티에 올라온 합격수기와 질문을 요약과 원문 링크로 모았습니다 · ${posts.length}건</p>
 <nav class="types" aria-label="글 종류">${pills}</nav></section>
@@ -318,15 +325,15 @@ function search(req, res) {
   const q = String(req.query.q || '').trim().slice(0, 40);
   const hits = q ? [...CERT.keys()].filter((c) => c.replace(/\s/g, '').includes(q.replace(/\s/g, ''))) : [];
   if (hits.length === 1) return res.redirect(certHref(hits[0]));
-  const body = `${header('all', '/')}
+  const body = `${header()}
 <section class="wrap sec" style="padding-bottom:56px"><h1 class="title">검색: ${esc(q)}</h1>
-${hits.length ? `<div class="g4">${hits.map((c) => certBox(c, 'all', CERT.get(c).type.icon)).join('')}</div>` : '<p class="empty">일치하는 자격증이 없습니다. 위 시험종류에서 찾아보세요.</p>'}
+${hits.length ? `<div class="g4">${hits.map((c) => certBox(c, 'all', CERT.get(c).type.icon)).join('')}</div>` : '<p class="empty">일치하는 자격증이 없습니다. 위 탭에서 시험종류를 골라 찾아보세요.</p>'}
 </section>`;
   res.send(page({ title: `검색: ${q} | wayexam`, desc: '자격증 검색 결과', canonical: '/search', body }));
 }
 
 function soon(req, res) {
-  const body = `${header('all', '/')}
+  const body = `${header()}
 <section class="wrap sec" style="padding-bottom:64px"><h1 class="title">준비 중입니다</h1>
 <p class="muted">회원가입·로그인, CBT 기출후기 작성과 포인트 적립 기능을 만들고 있습니다.</p>
 <p><a class="go" href="/">홈으로</a></p></section>`;
@@ -337,6 +344,7 @@ function soon(req, res) {
 function sitemapPaths() {
   const certs = [...new Set(ITEMS.map((i) => i.cert).filter((c) => CERT.has(c)))];
   return [
+    '/types',
     ...TAX.types.flatMap((t) => [`/type/${t.id}`, ...(t.groups.length > 1 ? t.groups.map((g, i) => `/type/${t.id}/${i}`) : [])]),
     ...certs.map((c) => `/cert/${encodeURIComponent(c)}`),
     ...KINDS.filter((k) => k.id !== 'all').map((k) => `/list/${k.id}`),
@@ -344,4 +352,4 @@ function sitemapPaths() {
   ];
 }
 
-module.exports = { home, type, group, cert, list, board, search, soon, sitemapPaths };
+module.exports = { home, types, type, group, cert, list, board, search, soon, sitemapPaths };
