@@ -7,7 +7,10 @@
  *   /type/:id/:gi      4단계: 종목 선택
  *   /cert/:name        자격증 상세: 서브노트·동영상·인강·교재·무료 자료·게시글
  *   /list/:kind        종류별 전체 목록
- *   /board             게시판 모음 (합격수기 · 질문·고민)
+ *   /board             종목별 게시판 목록
+ *   /board/:name       종목 게시판: 후기(합격·면접) · 자유게시판 · 뉴스
+ *   /criteria          출제기준·제도 변경
+ *   /apps              공부 앱
  *   /search            자격증 이름 검색
  *   /soon              준비 중 안내(로그인·CBT 기출후기)
  *
@@ -23,6 +26,8 @@ const readJson = (f) => JSON.parse(fs.readFileSync(path.join(DATA, f), 'utf8'));
 const TAX = readJson('taxonomy.json');
 const RAW = readJson('items.json');
 const RAW_POSTS = readJson('posts.json');
+const CRITERIA = (readJson('criteria.json').items || []).filter((c) => c && c.title);
+const APPS = (readJson('apps.json').apps || []).filter((a) => a && a.name && /^https:\/\//.test(a.url || '')).sort((a, b) => (b.own ? 1 : 0) - (a.own ? 1 : 0));
 const SITE = 'https://wayexam.com';
 
 const KINDS = [
@@ -35,7 +40,14 @@ const KINDS = [
 ];
 const KIND = Object.fromEntries(KINDS.map((k) => [k.id, k]));
 const HOME_ROWS = ['note', 'video', 'lecture', 'book'];
-const POST_TYPES = { pass: '합격수기', qna: '질문·고민' };
+const POST_TYPES = { pass: '합격후기', interview: '면접후기', free: '자유게시판', news: '뉴스' };
+// 게시판 안의 갈래: 후기(합격·면접) · 자유게시판 · 뉴스
+const CATS = [
+  { id: 'review', name: '후기', types: ['pass', 'interview'] },
+  { id: 'free', name: '자유게시판', types: ['free'] },
+  { id: 'news', name: '뉴스', types: ['news'] },
+];
+const COMMON = '공통';
 
 // 종목 → { type, group }
 const CERT = new Map();
@@ -54,6 +66,9 @@ const POSTS = (RAW_POSTS.posts || [])
   .sort((a, b) => String(b.postedAt || '').localeCompare(String(a.postedAt || '')));
 const byKind = (k) => ITEMS.filter((i) => i.kind === k);
 const byCert = (c) => ITEMS.filter((i) => i.cert === c);
+const boardOf = (p) => p.cert || COMMON;
+const boardPosts = (name) => POSTS.filter((p) => boardOf(p) === name);
+const boardHref = (name, cat) => `/board/${encodeURIComponent(name)}${cat ? '?t=' + cat : ''}`;
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const kq = (k) => (k && k !== 'all' ? '?k=' + k : '');
@@ -155,7 +170,7 @@ ${inner}</section>`;
 function postRow(p) {
   const meta = [p.source, p.postedAt, p.cert, p.answers ? `답변 ${p.answers}` : ''].filter(Boolean).join(' · ');
   return `<a class="post" href="${esc(p.url)}" ${ext}>
-<span class="pthumb">${svg(iconName(p.cert || '', p.type === 'pass' ? 'cert' : 'note'))}${okImg(p.thumb) ? IMG(p.thumb) : ''}</span>
+<span class="pthumb">${svg(iconName(p.cert || '', p.type === 'news' ? 'screen' : p.type === 'free' ? 'note' : 'cert'))}${okImg(p.thumb) ? IMG(p.thumb) : ''}</span>
 <span class="pbody"><span class="ptype">${POST_TYPES[p.type]}</span><b>${esc(p.title)}</b>${p.summary ? `<span class="psum">${esc(p.summary)}</span>` : ''}<span class="meta">${esc(meta)} ↗</span></span></a>`;
 }
 
@@ -165,6 +180,17 @@ function boardSection(posts, title, more) {
 <div class="sec-h"><h2>${title}</h2>${more ? '<a class="more" href="/board">전체 보기 ›</a>' : ''}</div>
 ${posts.length ? `<ul class="titles">${posts.map((p) => `<li><a href="${esc(p.url)}" ${ext}>${esc(p.title)}</a></li>`).join('')}</ul>` : '<p class="empty">게시글을 수집하고 있습니다.</p>'}
 </section>`;
+}
+
+// 공부 앱: 자체 앱(RAON)이 맨 앞
+function appCard(a) {
+  return `<a class="card" href="${esc(a.url)}" ${ext}><span class="thumb land${a.own ? ' own' : ''}"><span class="k">앱</span><span class="t">${esc(a.name)}</span>${svg(a.icon || 'screen')}${okImg(a.thumb) ? IMG(a.thumb) : ''}${a.own ? '<span class="badge">ProLab</span>' : ''}</span><b>${esc(a.name)}</b><span class="meta">${esc(a.platform || '')}</span></a>`;
+}
+function appsSection() {
+  if (!APPS.length) return '';
+  return `<section class="wrap sec" id="row-apps">
+<div class="sec-h"><h2>공부 앱</h2><span class="sub">노트 정리 · 기출문제 풀이</span><a class="more" href="/apps">전체 보기 ›</a></div>
+<div class="row">${APPS.slice(0, 12).map(appCard).join('')}</div></section>`;
 }
 
 const certBox = (c, kind, fallbackIcon) => {
@@ -179,8 +205,10 @@ const stepTitle = (kind, text) => (kind === 'all' ? text : `${KIND[kind].name} �
 function home(req, res) {
   const body = `${header(true)}
 ${HOME_ROWS.map(rowSection).join('\n')}
-${boardSection(POSTS.slice(0, 6), '게시판', true)}
-<section class="wrap" style="padding-top:16px;padding-bottom:48px">
+${appsSection()}
+${boardSection(POSTS.slice(0, 8), '게시판', true)}
+<section class="wrap two" style="padding-top:16px">
+<a class="big" href="/criteria"><span><b>출제기준·제도 변경</b><span>바뀌는 출제기준과 응시자격을 따로 모았습니다</span></span><span aria-hidden="true" style="font-size:24px">›</span></a>
 <a class="big" href="/soon"><span><b>CBT 기출후기</b><span>기억나는 주제를 적으면 검수 후 포인트 적립</span></span><span class="pill dark" style="border-color:#0B7D42;background:#0B7D42">후기 쓰기</span></a>
 </section>`;
   res.send(page({
@@ -280,7 +308,8 @@ function cert(req, res, next) {
 <nav class="types" aria-label="자료 종류">${kinds.map((k) => `<a class="pill" href="#${k.id}">${k.name}${items.some((i) => i.kind === k.id) ? ' ' + items.filter((i) => i.kind === k.id).length : ''}</a>`).join('')}<a class="pill" href="#board">게시판${posts.length ? ' ' + posts.length : ''}</a></nav>
 </section>
 <div class="wrap cols"><main>${sections}
-<section class="list" id="board"><h2>게시판</h2>${posts.length ? posts.map(postRow).join('') : `<p class="empty">${esc(name)} 합격수기와 질문을 수집하고 있습니다.</p>`}</section>
+<section class="list" id="board"><h2>게시판</h2>${posts.length ? posts.slice(0, 5).map(postRow).join('') : `<p class="empty">${esc(name)} 후기와 질문, 뉴스를 수집하고 있습니다.</p>`}
+<a class="go" href="${boardHref(name)}" style="align-self:flex-start">${esc(name)} 게시판 전체 보기 ›</a></section>
 </main>
 <aside>
 <div class="box"><h2>기출후기 쓰고 포인트 받기</h2><p>시험을 보고 오셨다면 기억나는 주제를 남겨 주세요. 검수 후 포인트가 적립됩니다.</p><a class="go" href="/soon" style="justify-content:center">준비 중</a></div>
@@ -310,16 +339,64 @@ function list(req, res, next) {
   res.send(page({ title: `${k.name} 전체 목록 | wayexam`, desc: `기술사·전문자격 ${k.name} 자료를 시험별로 모았습니다.`, canonical: `/list/${k.id}`, body }));
 }
 
+// 게시판 목록: 글이 있는 게시판을 박스로, 그 아래 최근 글 제목
 function board(req, res) {
-  const t = POST_TYPES[req.query.t] ? req.query.t : '';
-  const posts = POSTS.filter((p) => !t || p.type === t);
-  const pills = [['', '전체'], ...Object.entries(POST_TYPES)].map(([id, n]) => `<a class="pill${id === t ? ' on' : ''}" href="/board${id ? '?t=' + id : ''}">${n}</a>`).join('');
+  const names = [...new Set(POSTS.map(boardOf))].sort((a, b) => (a === COMMON ? -1 : b === COMMON ? 1 : boardPosts(b).length - boardPosts(a).length));
+  const boxes = names.map((n) => `<a class="cert" href="${boardHref(n)}"><span><b>${n === COMMON ? '공통 (제도·뉴스)' : esc(n)}</b><span>글 ${boardPosts(n).length}건</span></span>${svg(n === COMMON ? 'tree' : iconName(n, 'cert'))}</a>`).join('');
   const body = `${header()}
 <section class="wrap sec"><nav class="crumb"><a href="/">홈</a> › 게시판</nav><h1 class="title">게시판</h1>
-<p class="muted">카페·블로그·커뮤니티에 올라온 합격수기와 질문을 요약과 원문 링크로 모았습니다 · ${posts.length}건</p>
-<nav class="types" aria-label="글 종류">${pills}</nav></section>
-<section class="wrap" style="padding-bottom:56px">${posts.length ? `<div class="g2">${posts.map(postRow).join('')}</div>` : '<p class="empty">게시글을 수집하고 있습니다.</p>'}</section>`;
-  res.send(page({ title: '기술사·전문자격 합격수기·질문 모음 | wayexam', desc: '기술사·전문자격 시험 합격수기와 질문을 요약과 원문 링크로 모았습니다.', canonical: '/board', body }));
+<p class="muted">종목마다 게시판이 있고, 그 안에 후기·자유게시판·뉴스가 나뉘어 있습니다. 글은 요약과 원문 링크로 소개합니다.</p>
+<div class="g4">${boxes}</div>
+<p class="muted" style="font-size:14px">다른 종목 게시판은 각 자격증 페이지에서 열 수 있습니다.</p></section>
+${boardSection(POSTS.slice(0, 20), '최근 글', false)}
+<div style="height:48px"></div>`;
+  res.send(page({ title: '종목별 게시판 — 합격후기·면접후기·뉴스 | wayexam', desc: '기술사·전문자격 시험의 합격후기, 면접후기, 질문, 관련 뉴스를 종목별 게시판으로 모았습니다.', canonical: '/board', body }));
+}
+
+// 종목 게시판: 후기 · 자유게시판 · 뉴스
+function boardOne(req, res, next) {
+  const name = req.params.name;
+  if (name !== COMMON && !CERT.has(name)) return next();
+  const all = boardPosts(name);
+  const cat = CATS.find((c) => c.id === req.query.t);
+  const posts = cat ? all.filter((p) => cat.types.includes(p.type)) : all;
+  const n = (c) => all.filter((p) => c.types.includes(p.type)).length;
+  const pills = `<a class="pill${cat ? '' : ' on'}" href="${boardHref(name)}">전체 ${all.length}</a>` + CATS.map((c) => `<a class="pill${cat === c ? ' on' : ''}" href="${boardHref(name, c.id)}">${c.name} ${n(c)}</a>`).join('');
+  const label = name === COMMON ? '공통 (제도·뉴스)' : name;
+  const body = `${header()}
+<section class="wrap sec"><nav class="crumb"><a href="/">홈</a> › <a href="/board">게시판</a> › ${esc(label)}</nav>
+<h1 class="title">${esc(label)} 게시판</h1>
+<nav class="types" aria-label="글 갈래">${pills}</nav></section>
+<section class="wrap" style="padding-bottom:40px">${posts.length ? `<div class="g2">${posts.map(postRow).join('')}</div>` : '<p class="empty">아직 모은 글이 없습니다. 수집하고 있습니다.</p>'}</section>
+${name !== COMMON ? `<section class="wrap" style="padding-bottom:56px"><a class="go" href="${certHref(name)}">${esc(name)} 자료 보기 ›</a></section>` : '<div style="height:16px"></div>'}`;
+  res.send(page({ title: `${label} 게시판 — 후기·자유게시판·뉴스 | wayexam`, desc: `${label} 합격후기, 면접후기, 질문, 관련 뉴스를 요약과 원문 링크로 모았습니다.`, canonical: `/board/${encodeURIComponent(name)}`, body }));
+}
+
+// 출제기준·제도 변경
+function criteria(req, res) {
+  const rows = CRITERIA.map((c) => `<article class="item"><div class="body">
+<span class="src"><span class="badge">${esc(c.kind || '출제기준')}</span> ${esc(c.scope || '')}${c.effective ? ' · 적용 ' + esc(c.effective) : ''}</span>
+<h3>${esc(c.title)}</h3>${c.summary ? `<p>${esc(c.summary)}</p>` : ''}
+<span class="src">출처 ${esc(c.source || '')}${c.checkedAt ? ' · ' + esc(c.checkedAt) + ' 확인' : ''}</span></div>
+${okUrl(c.url) ? `<a class="go" href="${esc(c.url)}" ${ext}>원문 보기 ↗</a>` : ''}</article>`).join('');
+  const body = `${header()}
+<section class="wrap sec"><nav class="crumb"><a href="/">홈</a> › 출제기준·제도 변경</nav><h1 class="title">출제기준·제도 변경</h1>
+<p class="muted">바뀌는 출제기준과 응시자격을 종목별로 모으고 있습니다. 시험 전에는 Q-net 공고를 함께 확인하세요.</p></section>
+<div class="wrap cols"><main><section class="list">${rows || '<p class="empty">수집하고 있습니다.</p>'}</section></main></div>`;
+  res.send(page({ title: '기술사 출제기준·제도 변경 모음 | wayexam', desc: '기술사·기능장 응시자격과 종목별 출제기준 변경 사항을 출처와 함께 정리했습니다.', canonical: '/criteria', body }));
+}
+
+// 공부 앱
+function apps(req, res) {
+  const rows = APPS.map((a) => `<article class="item${a.own ? ' own' : ''}"><div class="body">
+<span class="src">${a.own ? '<span class="badge">ProLab</span> 자체 앱 · ' : ''}${esc(a.platform || '')}</span>
+<h3>${esc(a.name)}</h3>${a.desc ? `<p>${esc(a.desc)}</p>` : ''}</div>
+<a class="go" href="${esc(a.url)}" ${ext}>앱 보기 ↗</a></article>`).join('');
+  const body = `${header()}
+<section class="wrap sec"><nav class="crumb"><a href="/">홈</a> › 공부 앱</nav><h1 class="title">공부 앱</h1>
+<p class="muted">노트 정리와 기출문제 풀이에 쓰는 앱 ${APPS.length}개</p></section>
+<div class="wrap cols"><main><section class="list">${rows}</section></main></div>`;
+  res.send(page({ title: '자격증 공부 앱 모음 | wayexam', desc: '기술사·기사·전문자격 공부에 쓰는 노트 앱과 기출문제 풀이 앱을 모았습니다.', canonical: '/apps', body }));
 }
 
 function search(req, res) {
@@ -350,7 +427,10 @@ function sitemapPaths() {
     ...certs.map((c) => `/cert/${encodeURIComponent(c)}`),
     ...KINDS.filter((k) => k.id !== 'all').map((k) => `/list/${k.id}`),
     '/board',
+    ...[...new Set(POSTS.map(boardOf))].map((n) => `/board/${encodeURIComponent(n)}`),
+    '/criteria',
+    '/apps',
   ];
 }
 
-module.exports = { home, types, type, group, cert, list, board, search, soon, sitemapPaths };
+module.exports = { home, types, type, group, cert, list, board, boardOne, criteria, apps, search, soon, sitemapPaths };

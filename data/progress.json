@@ -1,9 +1,13 @@
 {
  "kinds": [
   "note",
+  "pass",
+  "interview",
   "lecture",
   "book",
-  "video"
+  "video",
+  "news",
+  "criteria"
  ],
  "certs": {
   "토목시공기술사": {

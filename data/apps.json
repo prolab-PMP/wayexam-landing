@@ -1,0 +1,54 @@
+{
+ "updatedAt": "2026-12-28",
+ "apps": [
+  {
+   "id": "raon",
+   "own": true,
+   "name": "RAON Live Note",
+   "desc": "강의와 서브노트 리딩 영상을 요약노트·마인드맵으로 정리하고, 다시 들으며 암기할 수 있는 노트 앱. PC는 raonnote.com 에서 쓴다.",
+   "platform": "안드로이드 · 웹",
+   "url": "https://play.google.com/store/apps/details?id=com.prolab.raoni",
+   "icon": "note"
+  },
+  {
+   "id": "machuda",
+   "name": "맞추다",
+   "desc": "전기기사·건축기사·토목기사 등 자격증 CBT 기출문제 풀이. 자동 채점과 오답노트를 제공한다.",
+   "platform": "iOS · 웹",
+   "url": "https://apps.apple.com/kr/app/%EB%A7%9E%EC%B6%94%EB%8B%A4-machuda-for-%EC%A0%84%EA%B8%B0%EA%B8%B0%EC%82%AC/id1590305807",
+   "icon": "clip"
+  },
+  {
+   "id": "uworld",
+   "name": "유월드기출",
+   "desc": "기사·산업안전지도사·소방시설관리사 등 기출문제와 해설, 모의고사, 듣기 학습.",
+   "platform": "iOS",
+   "url": "https://apps.apple.com/us/app/%EC%9C%A0%EC%9B%94%EB%93%9C%EA%B8%B0%EC%B6%9C-%EC%9E%90%EA%B2%A9%EC%A6%9D-%EA%B3%B5%EB%AC%B4%EC%9B%90-%EA%B8%B0%EC%B6%9C%EB%AC%B8%EC%A0%9C-%ED%95%B4%EC%84%A4%EC%A0%9C%EA%B3%B5/id6747582977?l=ko",
+   "icon": "book"
+  },
+  {
+   "id": "trutory-elec",
+   "name": "전기자격증 기출문제",
+   "desc": "전기기사·전기산업기사·전기기능사 기출문제를 과목별·연도별로 푼다.",
+   "platform": "iOS",
+   "url": "https://apps.apple.com/us/app/%EC%A0%84%EA%B8%B0%EC%9E%90%EA%B2%A9%EC%A6%9D-%EA%B8%B0%EC%B6%9C%EB%AC%B8%EC%A0%9C/id6470773473?l=ko",
+   "icon": "pwr"
+  },
+  {
+   "id": "trutory-env",
+   "name": "환경자격증 기출문제",
+   "desc": "대기환경기사·수질환경기사 등 환경 자격 기출문제.",
+   "platform": "iOS",
+   "url": "https://apps.apple.com/us/app/%ED%99%98%EA%B2%BD%EC%9E%90%EA%B2%A9%EC%A6%9D-%EA%B8%B0%EC%B6%9C%EB%AC%B8%EC%A0%9C/id6502931007?l=ko",
+   "icon": "leaf"
+  },
+  {
+   "id": "trutory-pro",
+   "name": "전문자격증 기출문제",
+   "desc": "감정평가사·공인노무사·세무사 등 전문자격 10개 시험 기출문제.",
+   "platform": "iOS",
+   "url": "https://apps.apple.com/kr/app/%EC%A0%84%EB%AC%B8%EC%9E%90%EA%B2%A9%EC%A6%9D-%EA%B8%B0%EC%B6%9C%EB%AC%B8%EC%A0%9C/id517672989",
+   "icon": "scale"
+  }
+ ]
+}

@@ -52,7 +52,7 @@ h1,h2,h3,p{margin:0}
 .pbody b{font-size:16px;line-height:1.4}
 .psum{font-size:14px;color:#3D4861}
 .pbody .meta{font-size:13px;color:#55607A}
-.list .post+.post{margin-top:0}
+.list .go{align-self:flex-start}
 .crumb+.sec-h{margin-top:-4px}
 .type.sm{min-height:112px}
 
