@@ -145,7 +145,7 @@ function rate(i, long) {
   if (!hasR && !hasN) return '';
   const r = hasR ? `${i.rating.toFixed(1)}${i.ratingScale && i.ratingScale !== 5 ? '/' + i.ratingScale : ''}` : '';
   if (!long) return `<span class="rate"><span aria-hidden="true">★</span> ${r}${hasN ? ` <span class="n">(${i.reviews})</span>` : ''}</span>`;
-  return `<span class="rate"><span aria-hidden="true">★</span> ${hasR ? '평점 ' + r : ''}${hasR && hasN ? ' · ' : ''}${hasN ? '리뷰 ' + i.reviews + '건' : ''}${i.ratingAt ? ` <span class="n">(${esc(i.ratingAt)} 기준)</span>` : ''}</span>`;
+  return `<span class="rate"><span aria-hidden="true">★</span> ${hasR ? '평점 ' + r : ''}${hasR && hasN ? ' · ' : ''}${hasN ? '리뷰 ' + i.reviews + '건' : ''}${i.ratingAt ? ` <span class="n">(${esc(String(i.ratingAt).slice(2).replace(/-/g, '.'))} 기준)</span>` : ''}</span>`;
 }
 
 // 썸네일: 원문 대표 이미지가 있으면 그 이미지, 없거나 깨지면 종목 도해
@@ -203,17 +203,6 @@ function appsSection() {
 <div class="row">${APPS.slice(0, 12).map(appCard).join('')}</div></section>`;
 }
 
-// 홈 맨 위 추천 배너: 자체 상품을 한 장씩 넘겨 본다
-function heroSection() {
-  const picks = ITEMS.filter((i) => i.own && okImg(i.thumb) && i.kind === 'note').slice(0, 6);
-  if (!picks.length) return '';
-  const slide = (i, n) => `<a class="slide" href="${esc(i.url)}" ${ext}>
-<span class="simg">${IMG(i.thumb)}</span>
-<span class="sbody"><span class="stag">추천 ${n + 1}/${picks.length} · ProLab</span><b>${esc(i.title)}</b>${rate(i, false)}
-<span class="sbuy">${i.price ? `<span class="sprice">${esc(i.price)}</span>` : ''}<span class="sgo">구매하러 가기 ›</span></span></span></a>`;
-  return `<section class="wrap herow" aria-label="추천 서브노트"><div class="hero" id="hero">${picks.map(slide).join('')}</div></section>
-<script>(function(){var c=document.getElementById('hero');if(!c||matchMedia('(prefers-reduced-motion: reduce)').matches)return;var t=setInterval(function(){var s=c.querySelector('.slide');if(!s)return;var n=c.scrollLeft+s.offsetWidth+12;if(n>c.scrollWidth-c.clientWidth+8)n=0;c.scrollTo({left:n,behavior:'smooth'})},4500);['pointerdown','touchstart','wheel'].forEach(function(e){c.addEventListener(e,function(){clearInterval(t)},{once:true,passive:true})})})();</script>`;
-}
 // 동그란 바로가기
 const QUICK = [
   ['시험종류', '/types', 'tree'], ['서브노트', '/types?k=note', 'note'], ['동영상', '/types?k=video', 'screen'], ['인강', '/types?k=lecture', 'cap'], ['교재', '/types?k=book', 'book'],
@@ -231,8 +220,7 @@ const stepTitle = (kind, text) => (kind === 'all' ? text : `${KIND[kind].name} �
 
 // 홈: 상단 탭(1단계) + 추천 썸네일 + 게시판. 탭을 누르면 /types 로 넘어간다.
 function home(req, res) {
-  const body = `${heroSection()}
-${quickMenu()}
+  const body = `${quickMenu()}
 ${HOME_ROWS.map(rowSection).join('\n')}
 ${appsSection()}
 ${boardSection(POSTS.slice(0, 8), '게시판', true)}
@@ -307,10 +295,11 @@ function group(req, res, next) {
 
 function itemRow(i) {
   const src = [i.own ? 'ProLab 자체 상품' : `출처 ${i.source || ''}`, i.seller && !i.own ? i.seller : '', i.checkedAt ? `${i.checkedAt} 확인` : ''].filter(Boolean).join(' · ');
-  return `<article class="item${i.own ? ' own' : ''}">${okImg(i.thumb) ? IMG(i.thumb, 'pic') : ''}<div class="body">
+  return `<article class="item${i.own ? ' own' : ''}"><div class="side"><span class="pframe">${svg(iconName(i.cert || '', (KIND[i.kind] || {}).icon || 'note'))}${okImg(i.thumb) ? IMG(i.thumb) : ''}</span>
+<a class="go" href="${esc(i.url)}" ${ext}>${i.own ? '구매하기' : '사이트 가기'} ↗</a></div><div class="body">
 <span class="src">${i.own ? '<span class="badge">ProLab</span> ' : ''}${esc(src)}</span>
 <h3>${esc(i.title)}</h3>${rate(i, true)}${i.summary ? `<p>${esc(i.summary)}</p>` : ''}
-<span class="buy">${i.price ? `<span class="price">${esc(i.price)}</span>` : ''}<a class="go" href="${esc(i.url)}" ${ext}>${i.own ? '구매하러 가기' : '원문 사이트에서 보기'} ↗</a></span></div></article>`;
+${i.price ? `<span class="price">${esc(i.price)}</span>` : ''}</div></article>`;
 }
 
 function cert(req, res, next) {
