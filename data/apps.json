@@ -5,7 +5,7 @@
    "id": "raon",
    "own": true,
    "name": "RAON Live Note",
-   "desc": "강의와 서브노트 리딩 영상을 요약노트·마인드맵으로 정리하고, 다시 들으며 암기할 수 있는 노트 앱. PC는 raonnote.com 에서 쓴다.",
+   "desc": "강의나 스터디를 들으면서 실시간으로 받아 적어 회의록·학습 노트로 정리해 주는 앱. 녹음 파일도 넣을 수 있고, PC는 raonnote.com 에서 쓴다.",
    "platform": "안드로이드 · 웹",
    "url": "https://play.google.com/store/apps/details?id=com.prolab.raoni",
    "icon": "note"
