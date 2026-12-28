@@ -206,3 +206,52 @@ h1,h2,h3,p{margin:0}
 .item:target{border-color:#16213F}
 html{scroll-behavior:smooth}
 img.fit{object-fit:contain!important;background:#fff}
+
+/* 머리: 로고는 맨 위 왼쪽에 고정 */
+.strip{position:sticky;top:0;z-index:30}
+.strip .wrap{display:flex;align-items:center;gap:14px}
+.strip .tag{font-size:14px}
+.strip .mini{margin-left:auto}
+.logo{position:relative;isolation:isolate;flex:0 0 auto}
+.show-m{display:none}
+.msearch{background:#F4F7FB;border-bottom:1px solid #D9E1EC}
+.msearch .wrap{padding-top:8px;padding-bottom:8px}
+.msearch .search{display:flex}
+/* 홈 로고 뒤의 빛 */
+.logo.glow::before,.logo.glow::after{content:"";position:absolute;z-index:-1;border-radius:50%;filter:blur(14px);pointer-events:none}
+.logo.glow::before{left:calc(var(--gx,50%) - 70px);top:-26px;width:140px;height:86px;background:var(--g,#FFD93B);opacity:.7;animation:glow var(--gd,4s) ease-in-out infinite alternate}
+.logo.glow::after{left:calc(100% - var(--gx,50%) - 50px);top:-10px;width:100px;height:60px;background:var(--g2,#7CC4FF);opacity:.45;animation:glow calc(var(--gd,4s)*1.4) ease-in-out infinite alternate-reverse}
+@keyframes glow{from{transform:translateX(-18px) scale(.85);opacity:.35}to{transform:translateX(18px) scale(1.15);opacity:.8}}
+@media (prefers-reduced-motion: reduce){.logo.glow::before,.logo.glow::after{animation:none}}
+/* 게시판 목록: 펼치는 시험종류 */
+.acc,.acc-link{display:block;border:1px solid #C5CFDD;border-radius:12px;background:#fff;margin-top:10px}
+.acc summary,.acc-link{display:flex;align-items:center;gap:12px;min-height:60px;padding:0 16px;cursor:pointer;color:#16213F;list-style:none}
+.acc summary::-webkit-details-marker{display:none}
+.acc summary::after{content:"";margin-left:auto;width:10px;height:10px;border-right:2px solid #55607A;border-bottom:2px solid #55607A;transform:rotate(45deg);transition:transform .15s}
+.acc[open] summary::after{transform:rotate(-135deg)}
+.acc summary svg,.acc-link svg{width:30px;height:30px;flex:0 0 30px;color:#55607A}
+.acc summary b,.acc-link b{font-size:17px}
+.acc summary span,.acc-link span{font-size:13.5px;color:#55607A}
+.acc-link::after{content:"›";margin-left:auto;font-size:22px;color:#55607A}
+.acc-b{padding:4px 16px 16px;border-top:1px solid #E4EAF2}
+.acc-b h3{margin:14px 0 8px;font-size:14px;color:#55607A;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.acc-b h3+.chips{margin-top:0}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:1px solid #D9E1EC;border-radius:10px;background:#F4F7FB;color:#16213F;font-size:14.5px;font-weight:500}
+.chip.has{background:#fff;border-color:#16213F;font-weight:700}
+.chip i{font-style:normal;font-size:12px;font-weight:700;background:#16213F;color:#fff;border-radius:999px;padding:1px 7px}
+/* 종목 게시판 탭 */
+.btabs{display:flex;border-bottom:2px solid #D9E1EC;margin-top:14px;overflow-x:auto}
+.btab{flex:1 0 auto;display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:0 16px;margin-bottom:-2px;border-bottom:3px solid transparent;color:#55607A;font-size:15.5px;font-weight:700;white-space:nowrap}
+.btab.on{color:#16213F;border-bottom-color:#16213F}
+.btab i{font-style:normal;font-size:12px;font-weight:700;color:#55607A;background:#EEF2F8;border-radius:999px;padding:1px 7px}
+.btab.on i{background:#16213F;color:#fff}
+@media(max-width:720px){
+  .hide-m{display:none!important}
+  .show-m{display:block}
+  .strip .wrap{gap:10px}
+  .strip .mini{flex:0 0 auto;margin-left:auto}
+  .logo img{height:30px}
+  .acc summary b,.acc-link b{font-size:16px}
+}
+@media(max-width:720px){.strip .wrap{padding-top:10px;padding-bottom:10px}}
