@@ -19,12 +19,12 @@ const RAW = JSON.parse(fs.readFileSync(path.join(DATA, 'items.json'), 'utf8'));
 const SITE = 'https://wayexam.com';
 
 const KINDS = [
-  { id: 'all', name: '시험종류' },
-  { id: 'note', name: '서브노트', sub: '기출분석 기반 답안 노트', shape: 'land' },
-  { id: 'video', name: '동영상', sub: '유튜브 강의·리딩 영상', shape: 'wide' },
-  { id: 'lecture', name: '인강', sub: '학원·플랫폼 강의 판매본', shape: 'wide' },
-  { id: 'book', name: '교재', sub: '시험별 수험서', shape: 'tall' },
-  { id: 'free', name: '무료 자료', sub: '기출문제 풀이 · 출제분석', shape: 'box' },
+  { id: 'all', name: '시험종류', icon: 'tree' },
+  { id: 'note', name: '서브노트', sub: '기출분석 기반 답안 노트', shape: 'land', icon: 'note' },
+  { id: 'video', name: '동영상', sub: '유튜브 강의·리딩 영상', shape: 'wide', icon: 'screen' },
+  { id: 'lecture', name: '인강', sub: '학원·플랫폼 강의 판매본', shape: 'wide', icon: 'cap' },
+  { id: 'book', name: '교재', sub: '시험별 수험서', shape: 'tall', icon: 'book' },
+  { id: 'free', name: '무료 자료', sub: '기출문제 풀이 · 출제분석', shape: 'box', icon: 'down' },
 ];
 const KIND = Object.fromEntries(KINDS.map((k) => [k.id, k]));
 const HOME_ROWS = ['video', 'note', 'lecture', 'book'];
@@ -85,14 +85,31 @@ ${body}
 </html>`;
 }
 
-function header(kind, typeId) {
-  const href = (k) => (typeId ? typeHref(typeId, k) : homeHref(k));
-  const tabs = KINDS.map((k) => `<a class="tab${k.id === kind ? ' on' : ''}" href="${href(k.id)}"${k.id === kind ? ' aria-current="page"' : ''}>${k.name}</a>`).join('');
+const SEARCH = '<form class="search" role="search" action="/search" method="get"><label for="q" style="position:absolute;left:-9999px">자격증 검색</label><input id="q" name="q" type="search" placeholder="자격증 이름 검색 (예: 토목시공기술사)"><button type="submit">검색</button></form>';
+
+// 탭은 지금 보는 페이지에서 종류만 바꾼다. 자격증 상세에서는 그 페이지의 해당 구역으로 내려간다.
+function header(kind, typeId, anchors) {
+  const href = (k) => {
+    if (anchors) return k === 'all' ? typeHref(typeId) : '#' + k;
+    return typeId ? typeHref(typeId, k) : homeHref(k);
+  };
+  const tabs = KINDS.map((k) => `<a class="tab${k.id === kind ? ' on' : ''}" href="${href(k.id)}"${k.id === kind ? ' aria-current="page"' : ''}>${svg(k.icon)}<span>${k.name}</span></a>`).join('');
   return `<header class="head"><div class="wrap">
-<a class="logo" href="/">wayexam</a><span class="muted" style="font-size:14px">자격증 허브</span>
+<a class="logo" href="/">wayexam</a><span class="muted tag">자격증 허브</span>
+${SEARCH}
 <div class="acct"><a class="pill" href="/soon">로그인</a><a class="pill dark" href="/soon">회원가입</a></div>
 <nav class="tabs g6" aria-label="카테고리">${tabs}</nav>
 </div></header>`;
+}
+
+// 평점·리뷰 수: 원문에서 확인된 것만 보여 준다
+function rate(i, long) {
+  const hasR = typeof i.rating === 'number';
+  const hasN = typeof i.reviews === 'number' && i.reviews > 0;
+  if (!hasR && !hasN) return '';
+  const r = hasR ? `${i.rating.toFixed(1)}${i.ratingScale && i.ratingScale !== 5 ? '/' + i.ratingScale : ''}` : '';
+  if (!long) return `<span class="rate"><span aria-hidden="true">★</span> ${r}${hasN ? ` <span class="n">(${i.reviews})</span>` : ''}</span>`;
+  return `<span class="rate"><span aria-hidden="true">★</span> ${hasR ? '평점 ' + r : ''}${hasR && hasN ? ' · ' : ''}${hasN ? '리뷰 ' + i.reviews + '건' : ''}${i.ratingAt ? ` <span class="n">(${esc(i.ratingAt)} 기준)</span>` : ''}</span>`;
 }
 
 // 썸네일: 원문 대표 이미지가 있으면 그 이미지, 없거나 깨지면 종목 도해
@@ -109,7 +126,7 @@ function card(item) {
   const shape = KIND[item.kind].shape;
   const meta = [item.own ? 'ProLab' : item.seller || item.source, item.price].filter(Boolean).join(' · ');
   const href = item.cert ? certHref(item.cert, item.kind) : item.url;
-  return `<a class="card" href="${esc(href)}"${item.cert ? '' : ' ' + ext}>${thumb(item, shape)}<b>${esc(item.title)}</b><span class="meta">${esc(meta)}</span></a>`;
+  return `<a class="card" href="${esc(href)}"${item.cert ? '' : ' ' + ext}>${thumb(item, shape)}<b>${esc(item.title)}</b>${rate(item)}<span class="meta">${esc(meta)}</span></a>`;
 }
 
 function rowSection(kind) {
@@ -137,14 +154,13 @@ const certBox = (c, kind, fallbackIcon) => {
   const label = n ? `자료 ${n}건` : (kind === 'all' ? '전체 자료 보기' : `${KIND[kind].name} 보기`);
   return `<a class="cert" href="${certHref(c, kind)}"><span><b>${esc(c)}</b><span>${label}</span></span>${svg(iconName(c, fallbackIcon))}</a>`;
 };
-const SEARCH = '<form class="search" role="search" action="/search" method="get"><label for="q" style="position:absolute;left:-9999px">자격증 검색</label><input id="q" name="q" type="search" placeholder="자격증 이름 검색"><button type="submit">검색</button></form>';
 
 function home(req, res) {
   const kind = KIND[req.query.k] ? req.query.k : 'all';
   const types = TAX.types.map((t) => `<a class="type" href="${typeHref(t.id, kind)}"><b>${esc(t.name)}</b><span>${esc(t.desc)}</span>${svg(t.icon)}</a>`).join('');
   const body = `${header(kind)}
 <section class="wrap sec" id="tree">
-<div class="sec-h"><h1>${kind === 'all' ? '시험종류를 선택하세요' : `${KIND[kind].name} — 시험종류를 선택하세요`}</h1>${SEARCH}</div>
+<div class="sec-h"><h1>${kind === 'all' ? '시험종류를 선택하세요' : `${KIND[kind].name} — 시험종류를 선택하세요`}</h1></div>
 <div class="g6">${types}</div>
 </section>
 ${HOME_ROWS.map(rowSection).join('\n')}
@@ -174,7 +190,7 @@ function type(req, res, next) {
   const body = `${header(kind, t.id)}
 <section class="wrap sec">
 <nav class="types" aria-label="시험종류">${others}</nav>
-<div class="sec-h"><h1 class="title">${esc(t.name)}</h1><span class="muted" style="font-size:14px">${total}종목${kind === 'all' ? '' : ' · ' + KIND[kind].name}</span>${SEARCH}</div>
+<div class="sec-h"><h1 class="title">${esc(t.name)}</h1><span class="muted" style="font-size:14px">${total}종목${kind === 'all' ? '' : ' · ' + KIND[kind].name}</span></div>
 ${jump}
 </section>
 ${groups}
@@ -187,11 +203,11 @@ ${groups}
 }
 
 function itemRow(i) {
-  const src = [i.own ? 'ProLab 자체 상품' : `출처 ${i.source || ''}`, i.seller && !i.own ? i.seller : '', i.rating ? `평점 ${i.rating}` : '', i.checkedAt ? `${i.checkedAt} 확인` : ''].filter(Boolean).join(' · ');
+  const src = [i.own ? 'ProLab 자체 상품' : `출처 ${i.source || ''}`, i.seller && !i.own ? i.seller : '', i.checkedAt ? `${i.checkedAt} 확인` : ''].filter(Boolean).join(' · ');
   const pic = okImg(i.thumb) ? `<img class="pic" src="${esc(i.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" onload="this.classList.add('ok')" onerror="this.remove()">` : '';
   return `<article class="item${i.own ? ' own' : ''}">${pic}<div class="body">
 <span class="src">${i.own ? '<span class="badge">ProLab</span> ' : ''}${esc(src)}</span>
-<h3>${esc(i.title)}</h3>${i.summary ? `<p><b>요약</b> ${esc(i.summary)}</p>` : ''}</div>
+<h3>${esc(i.title)}</h3>${rate(i, true)}${i.summary ? `<p><b>요약</b> ${esc(i.summary)}</p>` : ''}</div>
 ${i.price ? `<span class="price">${esc(i.price)}</span>` : ''}
 <a class="go" href="${esc(i.url)}" ${ext}>${i.own ? '구매하러 가기' : '원문 사이트에서 보기'} ↗</a></article>`;
 }
@@ -207,12 +223,11 @@ function cert(req, res, next) {
     const list = items.filter((i) => i.kind === k.id);
     return `<section class="list" id="${k.id}"><h2>${k.name}</h2>${list.length ? list.map(itemRow).join('') : `<p class="empty">등록된 ${k.name} 자료가 아직 없습니다.</p>`}</section>`;
   }).join('\n');
-  const body = `<header class="head"><div class="wrap"><a class="logo" href="/">wayexam</a><span class="muted" style="font-size:14px">자격증 허브</span>
-<div class="acct"><a class="pill" href="/soon">로그인</a><a class="pill dark" href="/soon">회원가입</a></div></div></header>
+  const body = `${header(null, info.type.id, true)}
 <section class="wrap sec">
 <nav class="crumb" aria-label="현재 위치"><a href="/">홈</a> › <a href="${typeHref(info.type.id)}">${esc(info.type.name)}</a> › <a href="${typeHref(info.type.id, 'all', gi)}">${esc(info.group.name)}</a> › ${esc(name)}</nav>
 <h1 class="title">${esc(name)}</h1>
-<nav class="kinds" aria-label="자료 종류">${kinds.map((k) => `<a class="pill" href="#${k.id}">${k.name} ${items.filter((i) => i.kind === k.id).length || ''}</a>`).join('')}</nav>
+<p class="muted">자료 ${items.length}건</p>
 </section>
 <div class="wrap cols"><main>${sections}</main>
 <aside>

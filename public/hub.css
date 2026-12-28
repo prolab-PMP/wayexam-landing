@@ -16,12 +16,16 @@ h1,h2,h3,p{margin:0}
 .head .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;padding-top:12px;padding-bottom:12px}
 .logo{font-size:24px;font-weight:900;color:#16213F;letter-spacing:-.5px}
 .logo:hover{color:#16213F}
-.acct{display:flex;gap:8px;margin-left:auto}
+.head .tag{font-size:14px}
+.acct{display:flex;gap:8px}
 .pill{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1px solid #16213F;border-radius:999px;color:#16213F;font-size:15px;font-weight:500}
 .pill.on,.pill.dark{background:#16213F;color:#fff;font-weight:700}
 .tabs{flex:1 1 100%}
-.tab{display:flex;align-items:center;justify-content:center;min-height:48px;padding:0 6px;border:1px solid #C5CFDD;border-radius:10px;background:#fff;color:#16213F;font-weight:700;text-align:center}
-.tab.on{background:#16213F;border-color:#16213F;color:#fff}
+.tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:78px;padding:8px 4px;border:1px solid #C5CFDD;border-radius:10px;background:#fff;color:#16213F;font-weight:700;text-align:center}
+.tab:hover{color:#16213F;border-color:#16213F}
+.tab .ic{width:30px;height:30px;stroke:#55607A}
+.tab.on,.tab.on:hover{background:#16213F;border-color:#16213F;color:#fff}
+.tab.on .ic{stroke:#fff}
 
 /* 너비 통일: 데스크톱 한 줄, 모바일은 줄이 꽉 차게 */
 .g6{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
@@ -34,8 +38,8 @@ h1,h2,h3,p{margin:0}
 .sec-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px}
 .sec-h h1,.sec-h h2{font-size:22px;font-weight:800}
 .sec-h .more{margin-left:auto;font-size:15px;font-weight:500}
-.search{margin-left:auto;display:flex;gap:6px}
-.search input{width:200px;height:44px;padding:0 14px;font:inherit;font-size:15px;color:#16213F;border:1px solid #C5CFDD;border-radius:10px}
+.search{flex:1 1 260px;max-width:520px;margin:0 auto;display:flex;gap:6px}
+.search input{flex:1;min-width:0;height:44px;padding:0 14px;font:inherit;font-size:15px;color:#16213F;border:1px solid #C5CFDD;border-radius:10px}
 .search button{height:44px;padding:0 16px;border:0;border-radius:10px;background:#16213F;color:#fff;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
 .type{position:relative;overflow:hidden;min-height:136px;padding:14px;background:#fff;border:2px solid #C5CFDD;border-radius:14px;color:#16213F;display:flex;flex-direction:column;gap:2px}
 .type:hover{color:#16213F;border-color:#8E9BB3}
@@ -79,6 +83,9 @@ h1,h2,h3,p{margin:0}
 .play{position:absolute;right:8px;bottom:8px;width:30px;height:30px}
 .card b{font-size:15px;line-height:1.4}
 .card .meta{font-size:13px;color:#55607A}
+.rate{font-size:13px;font-weight:700;color:#16213F}
+.rate .n{font-weight:400;color:#55607A}
+.item .rate{font-size:14px}
 .empty{padding:18px;border:1px dashed #C5CFDD;border-radius:12px;color:#55607A;font-size:15px}
 .free{position:relative;overflow:hidden;min-height:104px;padding:12px;border:1px solid #C5CFDD;border-radius:12px;background:#fff;color:#16213F;display:flex;flex-direction:column;gap:2px}
 .free:hover{color:#16213F;border-color:#16213F}
@@ -132,7 +139,8 @@ h1,h2,h3,p{margin:0}
   .row{grid-auto-columns:calc((100% - 12px)/2);gap:12px}
   .two{grid-template-columns:minmax(0,1fr)}
   .strip .hide-m{display:none}
-  .tab{font-size:15px;min-height:46px}
+  .tab{font-size:14px;min-height:66px}
+  .tab .ic{width:26px;height:26px}
   .type{min-height:112px;padding:10px}
   .type b{font-size:17px}
   .type span{display:none}
@@ -140,8 +148,10 @@ h1,h2,h3,p{margin:0}
   .cert{padding:10px;min-height:68px}
   .cert b{font-size:14px;word-break:break-all}
   .cert .ic{flex-basis:28px;width:28px;height:28px}
-  .search{margin-left:0;flex:1 1 100%}
-  .search input{flex:1;width:auto}
+  .head .tag{display:none}
+  .acct{margin-left:auto}
+  .search{order:3;flex:1 1 100%;max-width:none;margin:0}
+  .tabs{order:4}
   .title{font-size:26px}
   .item .pic{flex-basis:96px;width:96px}
 }
