@@ -3,7 +3,9 @@
  *
  * Routes:
  *   /              자격증 허브 홈 (src/hub.js)
- *   /type/:id      시험종류별 종목 목록
+ *   /type/:id      2단계: 분야 선택
+ *   /type/:id/:gi  3단계: 종목 선택
+ *   /board         게시판 모음
  *   /cert/:name    자격증 상세 (서브노트·동영상·인강·교재·무료 자료)
  *   /list/:kind    종류별 전체 목록
  *   /search        자격증 이름 검색
@@ -111,6 +113,8 @@ app.get('/healthz', (req, res) => res.json({ ok: true }));
 // ────────────────────────────────────────────────────────────────────
 app.get('/', hub.home);
 app.get('/type/:id', hub.type);
+app.get('/type/:id/:gi', hub.group);
+app.get('/board', hub.board);
 app.get('/cert/:name', hub.cert);
 app.get('/list/:kind', hub.list);
 app.get('/search', hub.search);

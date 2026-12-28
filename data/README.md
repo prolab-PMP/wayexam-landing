@@ -2,6 +2,7 @@
 
 - `taxonomy.json` — 시험 트리: 시험종류(types) → 분야(groups) → 종목(certs). 종목 이름이 곧 `/cert/<이름>` 주소다.
 - `items.json` — 자료 목록. 배포할 때 읽으므로 고친 뒤 push 하면 반영된다.
+- `posts.json` — 게시판 글(합격수기 `pass`, 질문·고민 `qna`). 제목·출처·원문 주소·요약·대표 이미지(`thumb`)·작성일(`postedAt`)·답변 수(`answers`)를 담는다. 본문은 옮기지 않는다.
 
 ## items.json 항목
 
