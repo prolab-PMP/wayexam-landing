@@ -2,7 +2,11 @@
  * wayexam.com landing service (multi-page)
  *
  * Routes:
- *   /              hub (4 exam cards + about + FAQ)
+ *   /              자격증 허브 홈 (src/hub.js)
+ *   /cert/:name    자격증 상세 (서브노트·동영상·인강·교재·무료 자료)
+ *   /list/:kind    종류별 전체 목록
+ *   /search        자격증 이름 검색
+ *   /en            이전 영문 hub 홈 (4 exam cards + about + FAQ)
  *   /about         about page
  *   /contact       contact page
  *   /privacy       privacy policy
@@ -22,6 +26,7 @@
  */
 const express = require('express');
 const path = require('path');
+const hub = require('./src/hub');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -73,6 +78,8 @@ app.get('/sitemap.xml', (req, res) => {
     ...EXAM_SLUGS.map((s) => ({ loc: `/exams/${s}`, priority: '0.8', changefreq: 'monthly' })),
     { loc: '/blog', priority: '0.8', changefreq: 'weekly' },
     ...BLOG_SLUGS.map((s) => ({ loc: `/blog/${s}`, priority: '0.7', changefreq: 'monthly' })),
+    { loc: '/en', priority: '0.5', changefreq: 'monthly' },
+    ...hub.sitemapPaths().map((loc) => ({ loc, priority: '0.8', changefreq: 'weekly' })),
   ];
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -91,6 +98,16 @@ ${urls
 // Health endpoint (Railway healthcheck)
 // ────────────────────────────────────────────────────────────────────
 app.get('/healthz', (req, res) => res.json({ ok: true }));
+
+// ────────────────────────────────────────────────────────────────────
+// 자격증 허브 (서버 렌더링) — 정적 파일보다 먼저 처리
+// ────────────────────────────────────────────────────────────────────
+app.get('/', hub.home);
+app.get('/cert/:name', hub.cert);
+app.get('/list/:kind', hub.list);
+app.get('/search', hub.search);
+app.get('/soon', hub.soon);
+app.get('/en', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 
 // ────────────────────────────────────────────────────────────────────
 // Pretty URLs (no .html in URL bar)
