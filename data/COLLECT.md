@@ -40,7 +40,7 @@
    - 본문은 옮기지 않는다. 질문 글은 질문 요지와 답변의 결론을, 후기는 준비 기간·교재·공부법을 한두 문장으로 새로 쓴다.
    - 페이지를 열지 못했으면 검색 결과에 보인 내용만으로 요약할 수 있을 때만 넣는다.
    - 특정 종목 글이 아니면 `cert`를 `null`로 둔다(공통 게시판에 나온다).
-6. 출제기준 변경(`criteria.json`): `id` `scope`(종목 이름) `kind`(`출제기준` 또는 `제도`) `title` `effective`(적용기간) `summary` `source` `url` `checkedAt`. Q-net 공고나 공식 자료로 확인된 것만 넣는다.
+6. 출제기준 변경(`criteria.json`): `id` `scope`(종목 이름) `kind`(`출제기준` 또는 `제도`) `title` `effective`(적용기간) `summary` `source` `url` `checkedAt`. Q-net 공고나 공식 자료로 확인된 것만 넣는다. `source`가 `ProLab 출제기준 개정 분석`인 항목은 운영자 자료에서 옮긴 것이므로 고치거나 지우지 않는다. 종목 항목은 `cert` `stats` `points`도 쓴다.
 7. 공통 규칙
    - 확인하지 못한 값은 비운다. 지어내지 않는다.
    - 평점을 예전에 저장된 페이지에서 읽었으면 그 날짜를 `ratingAt`에 적는다.

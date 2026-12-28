@@ -200,3 +200,8 @@ h1,h2,h3,p{margin:0}
   .title{font-size:26px}
   .item .pic{flex-basis:96px;width:96px}
 }
+
+.pts{margin:4px 0 6px;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:14.5px;color:#34405A}
+.item:target{border-color:#16213F}
+html{scroll-behavior:smooth}
+img.fit{object-fit:contain!important;background:#fff}

@@ -184,7 +184,7 @@ ${posts.length ? `<ul class="titles">${posts.map((p) => `<li><a href="${esc(p.ur
 
 // 공부 앱: 자체 앱(RAON)이 맨 앞
 function appCard(a) {
-  return `<a class="card" href="${esc(a.url)}" ${ext}><span class="thumb land${a.own ? ' own' : ''}"><span class="k">앱</span><span class="t">${esc(a.name)}</span>${svg(a.icon || 'screen')}${okImg(a.thumb) ? IMG(a.thumb) : ''}${a.own ? '<span class="badge">ProLab</span>' : ''}</span><b>${esc(a.name)}</b><span class="meta">${esc(a.platform || '')}</span></a>`;
+  return `<a class="card" href="${esc(a.url)}" ${ext}><span class="thumb land${a.own ? ' own' : ''}"><span class="k">앱</span><span class="t">${esc(a.name)}</span>${svg(a.icon || 'screen')}${okImg(a.thumb) ? IMG(a.thumb, 'fit') : ''}${a.own ? '<span class="badge">ProLab</span>' : ''}</span><b>${esc(a.name)}</b><span class="meta">${esc(a.platform || '')}</span></a>`;
 }
 function appsSection() {
   if (!APPS.length) return '';
@@ -308,6 +308,7 @@ function cert(req, res, next) {
 <nav class="types" aria-label="자료 종류">${kinds.map((k) => `<a class="pill" href="#${k.id}">${k.name}${items.some((i) => i.kind === k.id) ? ' ' + items.filter((i) => i.kind === k.id).length : ''}</a>`).join('')}<a class="pill" href="#board">게시판${posts.length ? ' ' + posts.length : ''}</a></nav>
 </section>
 <div class="wrap cols"><main>${sections}
+${CRITERIA.filter((c) => c.cert === name).map((c) => `<section class="list" id="criteria"><h2>출제기준 변경</h2>${critRow(c, false)}</section>`).join('')}
 <section class="list" id="board"><h2>게시판</h2>${posts.length ? posts.slice(0, 5).map(postRow).join('') : `<p class="empty">${esc(name)} 후기와 질문, 뉴스를 수집하고 있습니다.</p>`}
 <a class="go" href="${boardHref(name)}" style="align-self:flex-start">${esc(name)} 게시판 전체 보기 ›</a></section>
 </main>
@@ -373,22 +374,29 @@ ${name !== COMMON ? `<section class="wrap" style="padding-bottom:56px"><a class=
 }
 
 // 출제기준·제도 변경
-function criteria(req, res) {
-  const rows = CRITERIA.map((c) => `<article class="item"><div class="body">
+function critRow(c, withCert) {
+  const stats = c.stats ? Object.entries(c.stats).map(([k, v]) => `${esc(k)} ${esc(v)}`).join(' · ') : '';
+  return `<article class="item" id="${esc(c.cert || c.id)}"><div class="body">
 <span class="src"><span class="badge">${esc(c.kind || '출제기준')}</span> ${esc(c.scope || '')}${c.effective ? ' · 적용 ' + esc(c.effective) : ''}</span>
-<h3>${esc(c.title)}</h3>${c.summary ? `<p>${esc(c.summary)}</p>` : ''}
+<h3>${withCert && c.cert ? esc(c.cert) + ' — ' : ''}${esc(c.title)}</h3>${stats ? `<p><b>${stats}</b></p>` : ''}${c.summary ? `<p>${esc(c.summary)}</p>` : ''}
+${Array.isArray(c.points) && c.points.length ? `<ul class="pts">${c.points.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
 <span class="src">출처 ${esc(c.source || '')}${c.checkedAt ? ' · ' + esc(c.checkedAt) + ' 확인' : ''}</span></div>
-${okUrl(c.url) ? `<a class="go" href="${esc(c.url)}" ${ext}>원문 보기 ↗</a>` : ''}</article>`).join('');
+${okUrl(c.url) ? `<a class="go" href="${esc(c.url)}" ${ext}>원문 보기 ↗</a>` : withCert && c.cert && CERT.has(c.cert) ? `<a class="go" href="${certHref(c.cert)}">${esc(c.cert)} 자료 ›</a>` : ''}</article>`;
+}
+function criteria(req, res) {
+  const certs = CRITERIA.filter((c) => c.cert);
+  const pills = certs.map((c) => `<a class="pill" href="#${esc(c.cert)}">${esc(c.cert.replace(/기술사$/, ''))}</a>`).join('');
   const body = `${header()}
 <section class="wrap sec"><nav class="crumb"><a href="/">홈</a> › 출제기준·제도 변경</nav><h1 class="title">출제기준·제도 변경</h1>
-<p class="muted">바뀌는 출제기준과 응시자격을 종목별로 모으고 있습니다. 시험 전에는 Q-net 공고를 함께 확인하세요.</p></section>
-<div class="wrap cols"><main><section class="list">${rows || '<p class="empty">수집하고 있습니다.</p>'}</section></main></div>`;
-  res.send(page({ title: '기술사 출제기준·제도 변경 모음 | wayexam', desc: '기술사·기능장 응시자격과 종목별 출제기준 변경 사항을 출처와 함께 정리했습니다.', canonical: '/criteria', body }));
+<p class="muted">2027년부터 바뀌는 기술사 출제기준 ${certs.length}개 종목과 응시자격 변경을 모았습니다. 시험 전에는 Q-net 공고를 함께 확인하세요.</p>
+${pills ? `<nav class="types" aria-label="종목">${pills}</nav>` : ''}</section>
+<div class="wrap cols"><main><section class="list">${CRITERIA.map((c) => critRow(c, true)).join('') || '<p class="empty">수집하고 있습니다.</p>'}</section></main></div>`;
+  res.send(page({ title: '2027 기술사 출제기준 변경·응시자격 완화 모음 | wayexam', desc: '2027년부터 적용되는 기술사 종목별 출제기준 변경과 응시자격 완화를 정리했습니다.', canonical: '/criteria', body }));
 }
 
 // 공부 앱
 function apps(req, res) {
-  const rows = APPS.map((a) => `<article class="item${a.own ? ' own' : ''}"><div class="body">
+  const rows = APPS.map((a) => `<article class="item${a.own ? ' own' : ''}">${okImg(a.thumb) ? IMG(a.thumb, 'pic fit') : ''}<div class="body">
 <span class="src">${a.own ? '<span class="badge">ProLab</span> 자체 앱 · ' : ''}${esc(a.platform || '')}</span>
 <h3>${esc(a.name)}</h3>${a.desc ? `<p>${esc(a.desc)}</p>` : ''}</div>
 <a class="go" href="${esc(a.url)}" ${ext}>앱 보기 ↗</a></article>`).join('');
