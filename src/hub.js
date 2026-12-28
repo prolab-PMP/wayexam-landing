@@ -355,10 +355,12 @@ function list(req, res, next) {
 // 게시판 목록: 글이 있는 게시판을 박스로, 그 아래 최근 글 제목
 function board(req, res) {
   const cnt = (n) => boardPosts(n).length;
-  const chip = (c) => `<a class="chip${cnt(c) ? ' has' : ''}" href="${boardHref(c)}">${esc(c)}${cnt(c) ? `<i>${cnt(c)}</i>` : ''}</a>`;
+  // 종류 이름(기술사·기사 등)은 머리에만 두고 칸에서는 뺀다
+  const short = (c, t) => (c.endsWith(t) ? c.slice(0, -t.length) : c.includes(t + '(') ? c.replace(t + '(', '(') : c) || c;
+  const chip = (c, t) => `<a class="chip${cnt(c) ? ' has' : ''}" href="${boardHref(c)}" title="${esc(c)}">${esc(short(c, t))}${cnt(c) ? `<i>${cnt(c)}</i>` : ''}</a>`;
   const acc = TAX.types.map((t) => {
-    const certs = t.groups.flatMap((g) => g.certs); const total = certs.reduce((a, c) => a + cnt(c), 0);
-    const inner = t.groups.map((g) => `${t.groups.length > 1 ? `<h3>${esc(g.name)}</h3>` : ''}<div class="chips">${g.certs.map(chip).join('')}</div>`).join('');
+    const certs = t.groups.flatMap((g) => g.certs).sort((a, b) => a.localeCompare(b, 'ko')); const total = certs.reduce((a, c) => a + cnt(c), 0);
+    const inner = `<div class="cgrid">${certs.map((c) => chip(c, t.name)).join('')}</div>`;
     return `<details class="acc"><summary>${svg(t.icon || 'cert')}<b>${esc(t.name)}</b><span>${certs.length}개 종목${total ? ` · 글 ${total}건` : ''}</span></summary><div class="acc-b">${inner}</div></details>`;
   }).join('');
   const body = `${header()}
@@ -381,13 +383,14 @@ function boardOne(req, res, next) {
   const posts = all.filter((p) => cat.types.includes(p.type));
   const tabs = CATS.map((c) => `<a class="btab${cat === c ? ' on' : ''}" href="${boardHref(name, c.id)}"${cat === c ? ' aria-current="page"' : ''}>${c.name}<i>${n(c)}</i></a>`).join('');
   const label = name === COMMON ? '공통 (제도·기사)' : name;
-  const info = cat.id === 'news' ? crit.map((c) => critRow(c, false)).join('') : '';
-  const list = posts.length ? `<div class="g2">${posts.map(postRow).join('')}</div>` : '';
+  // 우선 목록만: 제목 한 줄씩. 출제기준 변경은 정리 페이지로, 글은 원문으로 간다.
+  const info = cat.id === 'news' ? crit.map((c) => `<li><a href="/criteria#${encodeURIComponent(c.cert || c.id)}"><span class="bt"><em>${esc(c.kind || '출제기준')}</em>${esc(c.title)}</span><span class="bm">${esc(c.effective || '')}</span></a></li>`).join('') : '';
+  const list = posts.map((p) => `<li><a href="${esc(p.url)}" ${ext}><span class="bt">${cat.id === 'review' ? `<em>${POST_TYPES[p.type]}</em>` : ''}${esc(p.title)}</span><span class="bm">${esc([p.source, p.postedAt].filter(Boolean).join(' · '))}</span></a></li>`).join('');
   const body = `${header()}
 <section class="wrap sec"><nav class="crumb"><a href="/">홈</a> › <a href="/board">게시판</a> › ${esc(label)}</nav>
-<h1 class="title">${esc(label)} 게시판</h1>
+<h1 class="title">${esc(label)}</h1>
 <nav class="btabs" aria-label="게시판 탭">${tabs}</nav></section>
-<section class="wrap" style="padding-bottom:40px">${info ? `<div class="list" style="margin-bottom:16px">${info}</div>` : ''}${list}${!info && !list ? `<p class="empty">아직 모은 ${cat.name} 글이 없습니다.</p>` : ''}</section>
+<section class="wrap" style="padding-bottom:40px">${info || list ? `<ul class="blist">${info}${list}</ul>` : `<p class="empty">아직 모은 ${cat.name} 글이 없습니다.</p>`}</section>
 ${name !== COMMON ? `<section class="wrap" style="padding-bottom:56px"><a class="go" href="${certHref(name)}">${esc(name)} 자료 보기 ›</a></section>` : '<div style="height:16px"></div>'}`;
   res.send(page({ title: `${label} 게시판 — 기사·자유게시판·후기 | wayexam`, desc: `${label} 관련 기사와 정보, 질문, 합격후기와 면접후기를 요약과 원문 링크로 모았습니다.`, canonical: `/board/${encodeURIComponent(name)}`, body }));
 }
