@@ -203,12 +203,13 @@ function appsSection() {
 <div class="row">${APPS.slice(0, 12).map(appCard).join('')}</div></section>`;
 }
 
-// 동그란 바로가기
-const QUICK = [
-  ['시험종류', '/types', 'tree'], ['서브노트', '/types?k=note', 'note'], ['동영상', '/types?k=video', 'screen'], ['인강', '/types?k=lecture', 'cap'], ['교재', '/types?k=book', 'book'],
-  ['무료 자료', '/types?k=free', 'down'], ['게시판', '/board', 'clip'], ['출제기준', '/criteria', 'scale'], ['공부 앱', '/apps', 'gear'], ['기출후기', '/soon', 'cert'],
-];
-const quickMenu = () => `<nav class="wrap qm" aria-label="바로가기">${QUICK.map(([n, h, ic]) => `<a class="q" href="${h}"><span class="qi">${svg(ic)}</span><span>${n}</span></a>`).join('')}</nav>`;
+// 동그란 바로가기. 윗줄은 시험종류, 아랫줄은 자료 종류.
+const TYPE_ORDER = ['gisulsa', 'jidosa', 'gisa', 'gineungjang', 'pro', 'intl'];
+const QTYPES = TYPE_ORDER.map((id) => TAX.types.find((t) => t.id === id)).filter(Boolean).map((t) => [t.name, `/type/${t.id}`, t.icon || 'cert']);
+const QKINDS = [['서브노트', '/types?k=note', 'note'], ['인강', '/types?k=lecture', 'cap'], ['동영상', '/types?k=video', 'screen'], ['교재', '/types?k=book', 'book'], ['게시판', '/board', 'clip'], ['무료 자료', '/types?k=free', 'down']];
+const qItem = ([n, h, ic]) => `<a class="q" href="${h}"><span class="qi">${svg(ic)}</span><span>${esc(n)}</span></a>`;
+const quickMenu = () => `<nav class="wrap qm" aria-label="시험종류">${QTYPES.map(qItem).join('')}</nav>
+<nav class="wrap qm" aria-label="자료 종류">${QKINDS.map(qItem).join('')}</nav>`;
 
 const certBox = (c, kind, fallbackIcon) => {
   const n = byCert(c).filter((i) => kind === 'all' || i.kind === kind).length;
@@ -254,8 +255,18 @@ function types(req, res) {
 function type(req, res, next) {
   const t = TAX.types.find((x) => x.id === req.params.id);
   if (!t) return next();
-  const kind = kindOf(req);
   const total = t.groups.reduce((n, g) => n + g.certs.length, 0);
+  if (req.query.k === undefined) {
+    const opts = [['서브노트', `/type/${t.id}?k=note`, 'note'], ['인강', `/type/${t.id}?k=lecture`, 'cap'], ['동영상', `/type/${t.id}?k=video`, 'screen'],
+      ['교재', `/type/${t.id}?k=book`, 'book'], ['무료 자료', `/type/${t.id}?k=free`, 'down'], ['게시판', `/board?open=${t.id}`, 'clip'],
+      ['출제기준', '/criteria', 'scale'], ['공부 앱', '/apps', 'gear'], ['기출후기', '/soon', 'cert']];
+    const pick = `${header()}
+<section class="wrap sec"><nav class="crumb" aria-label="현재 위치"><a href="/">홈</a> › ${esc(t.name)}</nav>
+<div class="sec-h"><h1>${esc(t.name)}</h1><span class="muted" style="font-size:14px">${total}종목</span></div></section>
+<nav class="wrap qm q3" aria-label="${esc(t.name)}에서 볼 것" style="padding-bottom:56px">${opts.map(qItem).join('')}</nav>`;
+    return res.send(page({ title: `${t.name} 서브노트·인강·교재·게시판 | wayexam`, desc: `${t.name} ${total}개 종목의 서브노트, 인강, 동영상, 교재, 게시판을 골라 볼 수 있습니다.`, canonical: `/type/${t.id}`, body: pick }));
+  }
+  const kind = kindOf(req);
   const single = t.groups.length === 1;
   const boxes = single
     ? `<div class="g4">${t.groups[0].certs.map((c) => certBox(c, kind, t.icon)).join('')}</div>`
@@ -293,6 +304,16 @@ function group(req, res, next) {
   }));
 }
 
+const SORTS = [['', '추천순'], ['price', '가격순'], ['reviews', '리뷰순'], ['rating', '평점순']];
+const sortOf = (req) => (SORTS.some(([id]) => id && id === req.query.s) ? req.query.s : '');
+const priceNum = (i) => { const m = String(i.price || '').replace(/,/g, '').match(/\d+/); return m ? Number(m[0]) : Infinity; };
+function sortItems(list, s) {
+  if (!s) return list;
+  const key = { price: (i) => priceNum(i), reviews: (i) => -(i.reviews || 0), rating: (i) => -(typeof i.rating === 'number' ? i.rating / (i.ratingScale || 5) : -1) }[s];
+  return [...list].sort((a, b) => (b.own ? 1 : 0) - (a.own ? 1 : 0) || key(a) - key(b));
+}
+const sortBar = (base, s, hash) => `<nav class="sortbar" aria-label="정렬">${SORTS.map(([id, n]) => `<a class="${id === s ? 'on' : ''}" href="${base}${id ? '?s=' + id : ''}${hash || ''}"${id === s ? ' aria-current="true"' : ''}>${n}</a>`).join('')}</nav>`;
+
 function itemRow(i) {
   const src = [i.own ? 'ProLab 자체 상품' : `출처 ${i.source || ''}`, i.seller && !i.own ? i.seller : '', i.checkedAt ? `${i.checkedAt} 확인` : ''].filter(Boolean).join(' · ');
   return `<article class="item${i.own ? ' own' : ''}"><div class="side"><span class="pframe">${svg(iconName(i.cert || '', (KIND[i.kind] || {}).icon || 'note'))}${okImg(i.thumb) ? IMG(i.thumb) : ''}</span>
@@ -311,9 +332,10 @@ function cert(req, res, next) {
   const kinds = KINDS.filter((k) => k.id !== 'all');
   const gi = info.type.groups.indexOf(info.group);
   const single = info.type.groups.length === 1;
+  const srt = sortOf(req);
   const sections = kinds.map((k) => {
-    const list = items.filter((i) => i.kind === k.id);
-    return `<section class="list" id="${k.id}"><h2>${k.name}</h2>${list.length ? list.map(itemRow).join('') : `<p class="empty">등록된 ${k.name} 자료가 아직 없습니다.</p>`}</section>`;
+    const list = sortItems(items.filter((i) => i.kind === k.id), srt);
+    return `<section class="list" id="${k.id}"><div class="lh"><h2>${k.name}</h2>${list.length > 1 ? sortBar(certHref(name), srt, '#' + k.id) : ''}</div>${list.length ? list.map(itemRow).join('') : `<p class="empty">등록된 ${k.name} 자료가 아직 없습니다.</p>`}</section>`;
   }).join('\n');
   const body = `${header()}
 <section class="wrap sec">
@@ -350,8 +372,8 @@ function list(req, res, next) {
   const groups = new Map();
   items.forEach((i) => { const key = i.cert || '공통'; if (!groups.has(key)) groups.set(key, []); groups.get(key).push(i); });
   const body = `${header()}
-<section class="wrap sec"><nav class="crumb"><a href="/">홈</a> › ${k.name}</nav><h1 class="title">${k.name}</h1><p class="muted">${k.sub} · ${items.length}건</p></section>
-<div class="wrap cols"><main>${items.length ? [...groups].map(([c, arr]) => `<section class="list"><h2>${CERT.has(c) ? `<a href="${certHref(c)}" style="color:inherit">${esc(c)}</a>` : esc(c)}</h2>${arr.map(itemRow).join('')}</section>`).join('\n') : `<p class="empty">${k.name} 자료를 수집하고 있습니다.</p>`}</main></div>`;
+<section class="wrap sec"><nav class="crumb"><a href="/">홈</a> › ${k.name}</nav><h1 class="title">${k.name}</h1><p class="muted">${k.sub} · ${items.length}건</p>${sortBar('/list/' + k.id, sortOf(req), '')}</section>
+<div class="wrap cols"><main>${items.length ? [...groups].map(([c, arr]) => `<section class="list"><h2>${CERT.has(c) ? `<a href="${certHref(c)}" style="color:inherit">${esc(c)}</a>` : esc(c)}</h2>${sortItems(arr, sortOf(req)).map(itemRow).join('')}</section>`).join('\n') : `<p class="empty">${k.name} 자료를 수집하고 있습니다.</p>`}</main></div>`;
   res.send(page({ title: `${k.name} 전체 목록 | wayexam`, desc: `기술사·전문자격 ${k.name} 자료를 시험별로 모았습니다.`, canonical: `/list/${k.id}`, body }));
 }
 
@@ -364,7 +386,7 @@ function board(req, res) {
   const acc = TAX.types.map((t) => {
     const certs = t.groups.flatMap((g) => g.certs).sort((a, b) => a.localeCompare(b, 'ko')); const total = certs.reduce((a, c) => a + cnt(c), 0);
     const inner = `<div class="cgrid">${certs.map((c) => chip(c, t.name)).join('')}</div>`;
-    return `<details class="acc"><summary>${svg(t.icon || 'cert')}<b>${esc(t.name)}</b><span>${certs.length}개 종목${total ? ` · 글 ${total}건` : ''}</span></summary><div class="acc-b">${inner}</div></details>`;
+    return `<details class="acc"${req.query.open === t.id ? ' open' : ''}><summary>${svg(t.icon || 'cert')}<b>${esc(t.name)}</b><span>${certs.length}개 종목${total ? ` · 글 ${total}건` : ''}</span></summary><div class="acc-b">${inner}</div></details>`;
   }).join('');
   const body = `${header()}
 <section class="wrap sec"><nav class="crumb"><a href="/">홈</a> › 게시판</nav><h1 class="title">게시판</h1>

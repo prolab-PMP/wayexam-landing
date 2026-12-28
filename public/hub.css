@@ -333,3 +333,27 @@ img.fit{object-fit:contain!important;background:#fff}
   .item{grid-template-columns:112px minmax(0,1fr);gap:12px;padding:12px}
   .item .side .go{font-size:13.5px}
 }
+
+/* 바로가기: 두 줄 모두 6칸으로 줄 맞춤 */
+.qm{grid-template-columns:repeat(6,minmax(0,1fr));max-width:none;gap:14px 6px;padding-top:16px;padding-bottom:2px}
+.qm+.qm{padding-top:14px}
+.qm.q3{grid-template-columns:repeat(9,minmax(0,1fr))}
+@media(max-width:720px){
+  .qm{grid-template-columns:repeat(6,minmax(0,1fr));gap:12px 2px}
+  .qm .qi{width:48px;height:48px}
+  .qm .qi svg{width:25px;height:25px}
+  .qm .q{font-size:12px;gap:5px;letter-spacing:-.2px}
+  .qm.q3{grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 6px}
+  .qm.q3 .qi{width:60px;height:60px}
+  .qm.q3 .qi svg{width:30px;height:30px}
+  .qm.q3 .q{font-size:14px}
+}
+
+/* 정렬 줄 */
+.lh{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.lh h2{margin:0}
+.sortbar{display:flex;gap:0;font-size:13.5px}
+.sortbar a{display:inline-flex;align-items:center;min-height:36px;padding:0 9px;color:#55607A;border-right:1px solid #D9E1EC}
+.sortbar a:first-child{padding-left:0}
+.sortbar a:last-child{border-right:0;padding-right:0}
+.sortbar a.on{color:#16213F;font-weight:800}
