@@ -20,6 +20,7 @@ p{margin:0}button{font:inherit;color:inherit;border:0;background:none;cursor:poi
 .alt{border:1.5px solid #ffffff73;background:#ffffff0a;padding:0 12px;width:100%;font-size:15px}
 .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#topb.on{background:#dff53a;color:#17324d}
 </style>
 </head>
 <body>
@@ -89,6 +90,7 @@ p{margin:0}button{font:inherit;color:inherit;border:0;background:none;cursor:poi
 <header id="top">
   <button id="mapb" aria-label="처음 화면으로" hidden><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></button>
   <h1 id="ttl">과락도 락(樂)</h1>
+  <button id="topb" class="tx" hidden>위에서</button>
   <button id="fpb" class="tx" hidden>1인칭</button>
   <button id="snd" aria-label="소리 켜고 끄기"><svg viewBox="0 0 24 24"><path d="M4 10v4h3l5 4V6L7 10z"/><path d="M15.5 9a4 4 0 010 6M18 6.5a8 8 0 010 11"/></svg></button>
 </header>
