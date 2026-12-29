@@ -295,7 +295,7 @@ def tree_():
     P.sdf(f,[-1.5,.9,-1.4],[1.5,3.4,1.4],0x5fae52,.08,res=.035,tris=5000); P.save('kit/tree.glb')
 def base_(R=8.4):
     P=Prop(); lathe(P,[0,-.7,0],[0,1,0],[(0,0),(R-.15,0),(R,.15),(R,.55),(R-.12,.7),(0,.7)],0x8fc46a,.05,n=96,cols=[0xb98a5a,0xb98a5a,0xa97c50,0x8fc46a,0x8fc46a])
-    lathe(P,[0,0,0],[0,1,0],[(0,.012),(5.9,.012),(6.1,0)],0xe4cf9c,.03,n=72); P.save('kit/base.glb')
+    lathe(P,[0,0,0],[0,1,0],[(6.1,0),(5.9,.012),(0,.012)],0xe4cf9c,.03,n=72); P.save('kit/base.glb')
 def build_():
     P=Prop(); CN=0xcfcac0; W=3.0; D=2.0; H=2.6
     P.box([0,.08,0],[W+.5,.08,D+.5],.04,0xbdb7ac,.1,res=.03,tris=500)
