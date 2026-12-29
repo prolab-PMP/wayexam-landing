@@ -180,8 +180,10 @@ export function fuse(scene) {
 export const loads = new THREE.LoadingManager();
 const texL = new THREE.TextureLoader(loads);
 export const file = n => new URL('../a/' + n, import.meta.url).href;
+const texC = {};
 export function tex(name, srgb, rep = 1) {
-  const t = texL.load(file(name)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.anisotropy = 8;
+  const key = name + '|' + srgb + '|' + rep; if (texC[key]) return texC[key];
+  const t = texC[key] = texL.load(file(name)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.anisotropy = 8;
   if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 /* 손으로 칠한 땅: 흙과 마당 돌 */

@@ -1,6 +1,6 @@
 // 사람 색: 얼굴 그림(f)과 색판 16칸(c). 이웃은 옷과 머리 색을 바꿔 가며 쓴다
-const P = (o) => { const d = { skin: 0xffcaa4, hair: 0x3a2622, hair2: 0x8a5a44, top: 0xf2b33a, top2: 0xd98f22, bot: 0x3d5a7c, sock: 0xffffff, shoe: 0xe2503a, sole: 0xfaf6ea, bag: 0xef7a2a, bag2: 0x8a4a26, metal: 0xf5c23a, hat: 0x2f7f86, hat2: 0xf4efe0, blush: 0xf29a8a, dark: 0x2a2a33, ...o }; return Object.values(d); };
-export const PALS = { haru: { f: 0, c: P({}) }, narae: { f: 1, c: P({ hair: 0x6b3a2a, hair2: 0xc98a5a, top: 0xfdfaf2, top2: 0x3f8fb8, bot: 0x2f5f8a, bag: 0xf3c94a, bag2: 0x9a6a2a, shoe: 0xf4f1ea, hat: 0xe8604a, hat2: 0xc8432e, sock: 0xffffff }) } };
+const P = (o) => { const d = { skin: 0xffcaa4, hair: 0x3a2622, hair2: 0x8a5a44, top: 0xf2b33a, top2: 0xd98f22, bot: 0x3d5a7c, sock: 0xffffff, shoe: 0xe2503a, sole: 0xfaf6ea, bag: 0xef7a2a, bag2: 0x8a4a26, metal: 0xf5c23a, hat: 0x2f7f86, hat2: 0xf4efe0, blush: 0xf4efe0, dark: 0x2a2a33, ...o }; return Object.values(d); };
+export const PALS = { haru: { f: 0, c: P({}) }, narae: { f: 1, c: P({ hair: 0x6b3a2a, hair2: 0xc98a5a, top: 0xfdfaf2, top2: 0x3f8fb8, bot: 0x2f5f8a, bag: 0xf3c94a, bag2: 0x9a6a2a, shoe: 0xf4f1ea, hat: 0xe8604a, hat2: 0xc8432e, blush: 0xc8432e, sock: 0xffffff }) } };
 Object.assign(PALS, {
   gaon: { f: 0, c: P({ hair: 0x23222c, hair2: 0x5a5f86, top: 0x2f6f73, top2: 0xf4efe2, bot: 0x43434f, shoe: 0x5a3a2a, bag: 0x6a7f4a, bag2: 0x3c4a2c }) }, sol: { f: 1, c: P({ hair: 0x2c3a5e, hair2: 0x7fa0dc, top: 0xf07f93, top2: 0xd45a72, bot: 0xf4ead4, shoe: 0x3f6fb0, bag: 0x5fb9a8, bag2: 0x2f7568 }) },
   mina: { f: 1, c: P({ hair: 0x7a4a2c, hair2: 0xd29a62, top: 0xfaf6ea, top2: 0xf3c94a, bot: 0x4f9d7a, shoe: 0xa8683a }) }, jun: { f: 0, c: P({ hair: 0x4a2f22, hair2: 0x9a6a48, top: 0xf8f4ea, top2: 0xe8604a, bot: 0x5a6b8a }) },
