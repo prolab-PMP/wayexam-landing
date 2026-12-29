@@ -18,7 +18,7 @@ export function makeNature(scene, U, H) {
       else if (z > 9 && x > 9 || a > 122 || z > 118) { g = .2 + .24 * n; f = smoothstep(fbm(x * .06 + 7, z * .06), .42, .6); }
       else if (z > 0 && x > -120 && x < -74 || a < 13 && b > 9 || b < 13 && a > 9) g = 0; else g = .13 + .1 * n;
       if (z > 119 || x > 122 || z < -122 || x < -122) { const q = smoothstep(y, 1.1, 2); g *= q; f *= q; } }
-    if (z > 100 && coastAt(x, z).d < 3.6) g = f = d = 0; if (x > 110) { const q = roadAt(x, z).d; if (q < 4.3) g = f = d = 0; else if (q < 26 && y > 1.5) { g = Math.max(g, .26 + .22 * fbm(x * .1, z * .1)); if (q < 9) f = Math.max(f, .75); d = .5; } } if (Math.hypot(x - PIC.x, z - PIC.z) < 4.6) g *= .5; D[k] = hf(y); D[k + 1] = hf(g); D[k + 2] = hf(f); D[k + 3] = hf(d); }
+    if (x > 110) { const q = roadAt(x, z).d; if (q < 4.3) g = f = d = 0; else if (q < 26 && y > 1.5) { g = Math.max(g, .26 + .22 * fbm(x * .1, z * .1)); if (q < 9) f = Math.max(f, .75); d = .5; } } if (z > 96 && coastAt(x, z).d < 6) g = f = d = 0; if (Math.hypot(x - PIC.x, z - PIC.z) < 4.6) g *= .5; D[k] = hf(y); D[k + 1] = hf(g); D[k + 2] = hf(f); D[k + 3] = hf(d); }
   const hm = new THREE.DataTexture(D, N, N, THREE.RGBAFormat, THREE.HalfFloatType); hm.minFilter = hm.magFilter = THREE.LinearFilter; hm.needsUpdate = true; U.hm = { value: hm }; U.cc = { value: new THREE.Vector2() }; U.pp = { value: new THREE.Vector3() }; U.wind ||= { value: .5 }; U.sunV = { value: new THREE.Vector3() }; U.sunK ||= { value: 1 };
   const head = `uniform sampler2D hm; uniform vec2 cc; uniform vec3 pp; uniform float wt, wind; attribute vec4 off; varying float vT, vR, vH; varying vec3 vC;
     vec4 land(vec2 w){ return texture2D(hm, (w - ${X0.toFixed(1)}) / ${SZ.toFixed(1)}); }
