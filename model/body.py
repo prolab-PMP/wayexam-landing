@@ -6,7 +6,7 @@ import fast_simplification as fs
 from skel import load, world
 KEEP=['RootNode','Bip01','Bip01 Pelvis','Bip01 Spine','Bip01 Spine1','Bip01 Spine2','Bip01 Neck','Bip01 Head']+[f'Bip01 {s} {b}' for s in 'LR' for b in ['Clavicle','UpperArm','Forearm','Hand','Finger0','Finger01','Finger1','Finger11','Finger2','Finger21','Finger3','Finger31','Finger4','Finger41','Thigh','Calf','Foot','Toe0']]
 def skeleton(pr):
-    j,_=load('c3.glb'); N=j['nodes']; out=[]; idx={}
+    j,_=load('/home/claude/model/c3.glb'); N=j['nodes']; out=[]; idx={}
     def f(n):
         if 'Spine' in n: return pr['spine']
         if n.endswith('Neck'): return pr['spine']
