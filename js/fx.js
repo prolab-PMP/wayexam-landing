@@ -34,7 +34,7 @@ void main(){                                         // 먼 곳이 하늘색으�
       fragmentShader: FOG_COLOR + `
 uniform sampler2D a,b,depth,nz; uniform mat4 inv; uniform vec3 eye, air; uniform float wet, white, t, viv; varying vec2 vUv;
 void main(){ vec4 f = texture2D(b,vUv); vec3 c = texture2D(a,vUv).rgb; if (!(dot(c,vec3(1.)) >= 0. && dot(c,vec3(1.)) < 3000.)) c = vec3(0.);
-  float pk = 1.; { float z = texture2D(depth, vUv).r; if (z < .99999) { vec4 q = inv * vec4(vUv*2.-1., z*2.-1., 1.); vec3 p = q.xyz/q.w; float d = length(p - eye); pk = mix(.22, 1., smoothstep(3.2, 8.5, d)); if (viv > .02) { float n = texture2D(nz, (p.xz + p.y*.6)*.0042 + t*vec2(.0016,.0009)).r; c *= mix(vec3(1.), vec3(.60,.70,.86), smoothstep(.50,.64, n) * viv * smoothstep(6., 34., d) * (1. - smoothstep(420., 900., d)) * step(p.y, 60.)); } } }
+  float pk = 1.; { float z = texture2D(depth, vUv).r; if (z < .99999) { vec4 q = inv * vec4(vUv*2.-1., z*2.-1., 1.); vec3 p = q.xyz/q.w; float d = length(p - eye); pk = smoothstep(6., 26., d) * .9; if (viv > .02) { float n = texture2D(nz, (p.xz + p.y*.6)*.0042 + t*vec2(.0016,.0009)).r; c *= mix(vec3(1.), vec3(.60,.70,.86), smoothstep(.50,.64, n) * viv * smoothstep(6., 34., d) * (1. - smoothstep(420., 900., d)) * step(p.y, 60.)); } } }
   if (wet + white > .02) {                           // 깊이에서 면의 방향을 되살려, 위를 보는 면에 눈을 쌓고 평평한 바닥을 적신다
     float z = texture2D(depth, vUv).r; if (z < .99999) { vec4 q = inv * vec4(vUv*2.-1., z*2.-1., 1.); vec3 p = q.xyz/q.w, n = normalize(cross(dFdx(p), dFdy(p))), e = normalize(eye - p); if (dot(n,e) < 0.) n = -n; float far = length(eye-p);
       float inside = step(-67.,p.x)*step(p.x,-25.)*step(-117.,p.z)*step(p.z,-25.)*step(p.y,7.4), open = (1.-inside) * step(-1.45, p.y); float g = texture2D(nz, p.xz*.09).r, l = dot(c, vec3(.3,.5,.2));
@@ -58,11 +58,11 @@ const Grade = {
   uniforms: {
     tDiffuse: { value: null }, time: { value: 0 }, sun: { value: new THREE.Vector3() }, rays: { value: 1 },
     ca: { value: 0 }, radial: { value: 0 }, sat: { value: 1.06 }, vig: { value: 1 }, expo: { value: 1 },
-    red: { value: 0 }, chill: { value: 0 }, black: { value: 0 }, white: { value: 0 }, mid: { value: new THREE.Vector2(.5, .5) }, viv: { value: 1 }
+    red: { value: 0 }, chill: { value: 0 }, black: { value: 0 }, white: { value: 0 }, px: { value: new THREE.Vector2(1, 1) }, sharp: { value: .55 }, mid: { value: new THREE.Vector2(.5, .5) }, viv: { value: 1 }
   },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
   fragmentShader: `
-uniform sampler2D tDiffuse; uniform float viv, time, rays, ca, radial, sat, vig, expo, red, chill, black, white; uniform vec3 sun; uniform vec2 mid; varying vec2 vUv;
+uniform sampler2D tDiffuse; uniform vec2 px; uniform float sharp, viv, time, rays, ca, radial, sat, vig, expo, red, chill, black, white; uniform vec3 sun; uniform vec2 mid; varying vec2 vUv;
 float rnd(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)) + time) * 43758.5453); }
 vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14), 0., 1.); }
 void main(){
@@ -72,8 +72,9 @@ void main(){
     for (int i=0;i<12;i++) { float k = 1. - radial * (float(i)+n)/12.; c += texture2D(tDiffuse, mid + d*k).rgb; }
     c /= 12.;
   } else c = texture2D(tDiffuse, vUv).rgb;
-  float a = ca + .0005;
+  float a = ca;
   c.r = mix(c.r, texture2D(tDiffuse, vUv + d*a*2.).r, .8); c.b = mix(c.b, texture2D(tDiffuse, vUv - d*a*2.).b, .8);
+  { vec3 e = (texture2D(tDiffuse, vUv + vec2(px.x,0.)).rgb + texture2D(tDiffuse, vUv - vec2(px.x,0.)).rgb + texture2D(tDiffuse, vUv + vec2(0.,px.y)).rgb + texture2D(tDiffuse, vUv - vec2(0.,px.y)).rgb) * .25; c = clamp(c + (c - e)*sharp, c*.6, c*1.35 + .02); }
   if (sun.z > 0.) {
     vec3 g = vec3(0.); vec2 st = (sun.xy - vUv) * .85 / 18.; vec2 p = vUv + st*n; float w = 1.;
     for (int i=0;i<18;i++) { vec3 s = texture2D(tDiffuse, clamp(p,0.,1.)).rgb; g += max(s - 1.1, 0.) * w; w *= .94; p += st; }
@@ -114,7 +115,7 @@ export class Stage {
     this.fov = { h: 25, v: 20 };                     // 그 영역에 담을 가로·세로 반각(도)
     this.shift = { ...this.focus };
     const coarse = matchMedia('(pointer: coarse)').matches;
-    this.auto = true; this.max = coarse ? 1 : 2; this.level = coarse ? 1 : 2;
+    this.rs = 1; this.auto = true; this.max = coarse ? 1 : 2; this.level = coarse ? 1 : 2;
     this.t = 0; this.frames = 0; this.span = 0;
     this.build(); addEventListener('resize', () => this.size());
   }
@@ -134,9 +135,9 @@ export class Stage {
     this.size();
   }
   use(scene, glow) { this.glow = glow || this.glow; this.fogP.glow = this.glow; this.scene = scene; this.rp.scene = scene; }
-  quality(lv) { if (lv === this.level) return; this.level = lv; this.build(); }
+  quality(lv) { if (lv === this.level) return; this.level = lv; if (!this.auto) this.rs = 1; this.build(); }
   size() {
-    const w = innerWidth, h = innerHeight, pr = Math.min(devicePixelRatio || 1, [1, 1.5, 1.75][this.level]);
+    const w = innerWidth, h = innerHeight, pr = Math.min(devicePixelRatio || 1, [1.25, 2.1, 2.4][this.level]) * this.rs; this.u?.px.value.set(1 / (w * pr), 1 / (h * pr));
     this.paint?.uniforms.px.value.set(1 / (w * pr) * Math.max(1, pr * .8), 1 / (h * pr) * Math.max(1, pr * .8)); this.r.setPixelRatio(pr); this.r.setSize(w, h, false); this.comp.setPixelRatio(pr); this.comp.setSize(w, h);
     this.view();
   }
@@ -161,7 +162,7 @@ export class Stage {
     this.frames++; this.span += dt;
     if (this.span < 2.5) return;
     const fps = this.frames / this.span; this.frames = this.span = 0;
-    if (fps < 27 && this.level > 0) this.quality(this.level - 1);
+    if (fps < 40 && this.rs > .7) { this.rs = Math.max(.7, this.rs - (fps < 28 ? .3 : .15)); this.size(); } else if (fps < 27 && this.level > 0) this.quality(this.level - 1);
   }
 }
 
@@ -192,6 +193,8 @@ export function pbr(n, opt = {}, rep = 1) {
   const arm = tex(n + '_r.jpg', false, rep);
   return new THREE.MeshStandardMaterial({ map: tex(n + '_d.jpg', true, rep), normalMap: tex(n + '_n.jpg', false, rep), roughnessMap: arm, metalnessMap: arm, metalness: 1, roughness: 1, ...opt });
 }
+/* 글자가 있는 그림: 두 배로 그려 가까이서도 또렷하다 */
+export const textTex = (w, h, draw, k = 2) => { const t = canvasTex(w * k, h * k, c => { c.scale(k, k); draw(c, w, h); }); t.anisotropy = 16; return t; };
 export function canvasTex(w, h, draw, srgb = true) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
@@ -223,7 +226,7 @@ export function sky(fogColor, power = 1, cum = null) {
 void main(){ vec3 n = normalize(d); float u = atan(n.z, n.x) / 6.2831853 + .5; u = fract(u - ${f(az)} + ${f(SUN_U)});
   float v = acos(clamp(n.y,-1.,1.)) / 3.14159265 * (2048./1200.);
   vec3 c = textureGrad(map, vec2(u, 1. - min(v,.995)), vec2(0.), vec2(0.)).rgb; c = c*c*.85 + c*.62 + vec3(.02,.035,.05);
-  vec3 bl = mix(vec3(.24,.62,1.2), vec3(.006,.080,.62), pow(smoothstep(-.02, .58, n.y), .60)); { float el = asin(clamp(n.y,-1.,1.)) / .92, h = el + .0586; vec4 q = textureGrad(cum, vec2(fract(atan(n.z, n.x) / 6.2831853 + .5 + t*.00045), clamp(h / 1.0586, 0., 1.)), vec2(0.), vec2(0.)); bl = mix(bl, q.rgb*vec3(1.42,1.42,1.45), q.a * step(h, 1.05) * smoothstep(-.03,.0,el)); }
+  vec3 bl = mix(vec3(.36,.66,1.05), vec3(.045,.17,.58), pow(smoothstep(-.02, .58, n.y), .60)); { float el = asin(clamp(n.y,-1.,1.)) / .92, h = el + .0586; vec4 q = textureGrad(cum, vec2(fract(atan(n.z, n.x) / 6.2831853 + .5 + t*.00045), clamp(h / 1.0586, 0., 1.)), vec2(0.), vec2(0.)); bl = mix(bl, q.rgb*vec3(1.42,1.42,1.45), q.a * step(h, 1.05) * smoothstep(-.03,.0,el)); }
   float s = max(dot(n, sunD), 0.), low = 1. - smoothstep(.25,.6,sunD.y); vec3 warm = mix(vec3(1.,.93,.8), vec3(1.,.80,.52), low);
   float ph = dot(c, vec3(.33)); c = mix(bl, c, smoothstep(.0,.25,mixk)); c += (1.-mixk) * warm * (pow(s,1600.)*14. + pow(s,60.)*.25);
   if (mixk > .01) { float cl = ph; vec3 g = mix(hor, top, pow(smoothstep(-.02, .75, n.y), .7)); g *= .86 + .30*smoothstep(.25,1.1,cl); g += low * warm * (pow(s,900.)*9. + pow(s,90.)*.9 + pow(s,9.)*.28); c = mix(c, g, mixk); }
