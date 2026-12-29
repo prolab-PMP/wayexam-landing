@@ -18,7 +18,7 @@ button.chip.on{background:#1f4f9a;color:#fff}#sp{flex:1}
 <script type="module">
 import * as THREE from 'three'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'; import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'; import { BokehPass } from 'three/addons/postprocessing/BokehPass.js'; import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'; import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-const $ = s => document.querySelector(s), qs = new URLSearchParams(location.search), V = '?v=6';
+const $ = s => document.querySelector(s), qs = new URLSearchParams(location.search), V = '?v=7';
 // ── 화질: 폰은 보통, 컴퓨터는 높음에서 시작. 단추로 바꾼다
 const QN = ['low', 'mid', 'high'], QK = { low: '낮음', mid: '보통', high: '높음' }; let Q = qs.get('q') || localStorage.getItem('s1q') || (matchMedia('(pointer:coarse)').matches ? 'mid' : 'high'); if (!QN.includes(Q)) Q = 'mid';
 const QS = { low: { pr: 1, sh: 1024, dof: 0 }, mid: { pr: 1.5, sh: 2048, dof: 0 }, high: { pr: 2, sh: 2048, dof: 1 } }[Q]; $('#bQ').textContent = '화질 ' + QK[Q];
@@ -45,8 +45,9 @@ flat(-120, -120, 120, 120, -.03, 0x93c86c); const yard = flat(FX0 - .4, FZ0 - .4
 // ── 모형 올리기
 const L = new GLTFLoader(), names = [...new Set(D.inst.map(i => i[0])), 'h_body', 'h_armL', 'h_armR', 'h_legL', 'h_legR'], GEO = {};
 await Promise.all(names.map(async n => { let g; (await L.loadAsync('k/' + n + '.glb' + V)).scene.traverse(m => { if (m.isMesh) g = m.geometry; }); GEO[n] = g; }));
+const THRU = new Set(['scaffold', 'tree', 'fig_worker', 'bricks', 'cement']), ray = new THREE.Ray(), tv = new THREE.Vector3();
 const HIDE = new Set(['scaffold', 'office', 'car', 'excavator', 'mound', 'tree', 'fig_worker', 'bricks', 'cement']), hides = [];
-for (const [n, x, y, z, ry, sc] of D.inst) { const m = new THREE.Mesh(GEO[n], clay); m.position.set(x, y, z); m.rotation.y = ry; if (sc) m.scale.setScalar(sc); m.castShadow = m.receiveShadow = true; m.updateMatrix(); m.matrixAutoUpdate = false; s.add(m); if (HIDE.has(n)) { m.updateMatrixWorld(); hides.push([m, new THREE.Box3().setFromObject(m).expandByScalar(.3)]); } }
+for (const [n, x, y, z, ry, sc] of D.inst) { const m = new THREE.Mesh(GEO[n], clay); m.position.set(x, y, z); m.rotation.y = ry; if (sc) m.scale.setScalar(sc); m.castShadow = m.receiveShadow = true; m.updateMatrix(); m.matrixAutoUpdate = false; s.add(m); if (HIDE.has(n)) { m.updateMatrixWorld(); hides.push([m, new THREE.Box3().setFromObject(m).expandByScalar(n == 'scaffold' ? .05 : .3), THRU.has(n)]); } }
 const fences = []; for (const o of s.children) if (o.isMesh && o.geometry === GEO.fence) fences.push(o);
 const board = (t, w, h, x, y, z, ry, bg, fg, px = 150) => { const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * h / w); const g = c.getContext('2d'); g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height); g.fillStyle = fg; g.font = `800 ${px}px system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 512, c.height / 2 + 6); const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tx, roughness: .7 })); m.position.set(x, y, z); m.rotation.y = ry; s.add(m); return m; };
 board('안 전 제 일', 4.4, .72, 6, 3.2, FZ1 + .07, 0, '#1f8a4c', '#ffffff'); board('안 전 제 일', 4.4, .72, 6, 3.2, FZ1 - .07, Math.PI, '#1f8a4c', '#ffffff'); { const o = D.inst.find(i => i[0] == 'office'), c = Math.cos(o[4]), n = Math.sin(o[4]), lx = -.6, lz = 1.24; board('현장사무실', 1.06, .36, o[1] + lx * c + lz * n, 2.2, o[3] - lx * n + lz * c, o[4], '#1f8a4c', '#ffffff', 190); }
@@ -92,7 +93,7 @@ function step(dt) {
   if (dd < C.d) C.d += (dd - C.d) * Math.min(1, dt * 8); else C.d += (dd - C.d) * Math.min(1, dt * 3.5); const dist = C.d; C.pos.set(C.tg.x + dx * dist, C.tg.y + dy * dist, C.tg.z + dz * dist);
   for (const f of D.floors) if (f.y > P.y + 1.2 && inR(f.r, C.pos.x, C.pos.z) && !f.holes.some(h => inR(h, C.pos.x, C.pos.z))) C.pos.y = Math.min(C.pos.y, f.y - .55);
   C.pos.y = Math.max(C.pos.y, groundAt(C.pos.x, C.pos.z, C.pos.y + .3) + .3);
-  for (const [m, b] of hides) m.visible = !b.containsPoint(C.pos);
+  ray.origin.copy(C.pos); ray.direction.copy(C.tg).sub(C.pos).normalize(); const dl = C.pos.distanceTo(C.tg) - .5; for (const [m, b, thru] of hides) { let v = !b.containsPoint(C.pos); if (v && thru && ray.intersectBox(b, tv) && tv.distanceTo(C.pos) < dl) v = false; m.visible = v; }
   for (const o of fences) { const al = Math.abs(Math.sin(o.rotation.y)) < .5, c0 = al ? C.pos.z - o.position.z : C.pos.x - o.position.x, p0 = al ? P.z - o.position.z : P.x - o.position.x; let v = true; if (c0 * p0 < 0) { const k = c0 / (c0 - p0), u = al ? C.pos.x + (P.x - C.pos.x) * k - o.position.x : C.pos.z + (P.z - C.pos.z) * k - o.position.z; if (Math.abs(u) < 1.6) v = false; } o.visible = v; }
   cam.position.copy(C.pos); cam.lookAt(C.tg); cam.updateProjectionMatrix(); C.dist = dist; C.ee = e;
 }
