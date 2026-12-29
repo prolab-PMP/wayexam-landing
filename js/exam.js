@@ -10,7 +10,7 @@ const SP = { 하인리히이론: '하인리히 이론', 버드이론: '버드 �
 const fr = (s, k) => FREQ[s]?.[k] || [0, 0];
 export const POOL = [...SUBJECTS.map((S, s) => [
   ...S.qs.map((q, i) => ({ ...q, id: s + '-' + i, s, k: KEYS[s][i], f: fr(s, KEYS[s][i]), say: SCENES[s][i][0], study: STUDY[s][i], scene: SCENES[s][i][1] })),
-  ...EXTRA[s].map((q, i) => ({ ...q, id: s + '-x' + i, s, f: fr(s, q.k), say: '', study: q.s, scene: SPECIAL[q.k] || generic(q), plain: true }))
+  ...EXTRA[s].map((q, i) => ({ ...q, id: s + '-x' + i, s, f: fr(s, q.k), say: '', study: q.s, scene: SPECIAL[q.k] || generic(q), plain: true, board: !SPECIAL[q.k] }))
 ]), MEP_QS.map((q, i) => ({ ...q, id: '5-' + i, s: 5, k: q.t, f: [0, 0], say: q.say, study: STUDY[5][i], scene: q.scene }))];
 export const NAMES = [...SUBJECTS.map(s => s.name), '건축설비 맛보기'];
 export const label = k => SP[k] || k;

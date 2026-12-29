@@ -57,11 +57,11 @@ const Grade = {
   uniforms: {
     tDiffuse: { value: null }, time: { value: 0 }, sun: { value: new THREE.Vector3() }, rays: { value: 1 },
     ca: { value: 0 }, radial: { value: 0 }, sat: { value: 1.06 }, vig: { value: 1 }, expo: { value: 1 },
-    red: { value: 0 }, chill: { value: 0 }, black: { value: 0 }, white: { value: 0 }, mid: { value: new THREE.Vector2(.5, .5) }
+    red: { value: 0 }, chill: { value: 0 }, black: { value: 0 }, white: { value: 0 }, mid: { value: new THREE.Vector2(.5, .5) }, viv: { value: 1 }
   },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
   fragmentShader: `
-uniform sampler2D tDiffuse; uniform float time, rays, ca, radial, sat, vig, expo, red, chill, black, white; uniform vec3 sun; uniform vec2 mid; varying vec2 vUv;
+uniform sampler2D tDiffuse; uniform float viv, time, rays, ca, radial, sat, vig, expo, red, chill, black, white; uniform vec3 sun; uniform vec2 mid; varying vec2 vUv;
 float rnd(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)) + time) * 43758.5453); }
 vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14), 0., 1.); }
 void main(){
@@ -78,10 +78,12 @@ void main(){
     for (int i=0;i<18;i++) { vec3 s = texture2D(tDiffuse, clamp(p,0.,1.)).rgb; g += max(s - 1.1, 0.) * w; w *= .94; p += st; }
     c += min(g, 14.) * .022 * rays * sun.z * vec3(1.,.8,.58);
   }
+  if (sun.z > .05) { float vs = smoothstep(1.2, 3., dot(texture2D(tDiffuse, clamp(sun.xy,0.,1.)).rgb, vec3(.33))) * step(abs(sun.x-.5),.5)*step(abs(sun.y-.5),.5); if (vs > 0.) { vec2 ax = vec2(.5) - sun.xy, as = vec2(1., 1.) ; for (int i=0;i<5;i++) { float k = .35 + float(i)*.33, r = .018 + .022*fract(float(i)*.618+.3); vec2 e = (vUv - (sun.xy + ax*k*1.4)); e.x *= dFdy(vUv.y)/max(dFdx(vUv.x),1e-6); float g = smoothstep(r, r*.8, length(e))*(.35 + .65*smoothstep(r*.55, r, length(e))); c += g*vs*.10*(i==0||i==3 ? vec3(.4,1.,.8) : i==1 ? vec3(1.,.55,.8) : vec3(1.,.85,.5)); } } }
   c = aces(c * expo);
   float l = dot(c, vec3(.2126,.7152,.0722));
   c = mix(vec3(l), c, sat);
   c += vec3(-.004,.002,.010) * (1.-l) + vec3(.014,.007,-.012) * l;
+  c = mix(c, c*mix(vec3(.66,.88,1.42), vec3(1.05,1.01,.90), smoothstep(.06,.62,l)), viv*.55);
   c = mix(c, vec3(l*1.05, l*.10, l*.09), red);
   { float g = dot(c, vec3(.3,.59,.11)); c = mix(c, mix(vec3(g*.72,g*1.02,g*1.2), c, .42) + vec3(0.,.012,.03), chill); }
   c *= 1. - vig * 0.26 * smoothstep(.35, 1.05, length((vUv-.5)*vec2(1.05,1.)) * 1.35);
@@ -90,6 +92,13 @@ void main(){
   c = mix(c, vec3(1.,.98,.92), white); c *= 1. - black;
   gl_FragColor = vec4(c, 1.);
 }` };
+
+/* ---------- 붓질: 네 방향 조각 가운데 가장 고른 쪽의 색으로 칠한다(구와하라 필터) ---------- */
+const Paint = { defines: { R: 3 }, uniforms: { tDiffuse: { value: null }, px: { value: new THREE.Vector2(1, 1) }, amt: { value: 1 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy,0.,1.); }', fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 px; uniform float amt; varying vec2 vUv;
+void main(){ vec3 c0 = min(texture2D(tDiffuse, vUv).rgb, 8.); if (amt < .02) { gl_FragColor = vec4(c0,1.); return; }
+  vec2 q = vUv/px/46.; float an = sin(q.x*1.7 + 2.*sin(q.y*1.1))*1.1 + cos(q.y*1.9 + sin(q.x*.9)*1.6)*.9; mat2 m = mat2(cos(an),-sin(an),sin(an),cos(an)); vec3 best = c0; float bv = 1e9; float n = float((R+1)*(R+1));
+  for (int k=0;k<4;k++) { vec2 s = vec2(k==0||k==2 ? 1. : -1., k<2 ? 1. : -1.); vec3 a = vec3(0.), b = vec3(0.); for (int i=0;i<=R;i++) for (int j=0;j<=R;j++) { vec3 t = min(texture2D(tDiffuse, vUv + m*(vec2(float(i)*1.35,float(j)*.85)*s)*px).rgb, 8.); t = t/(1.+t); a += t; b += t*t; } a /= n; b = abs(b/n - a*a); float v = b.r+b.g+b.b; if (v < bv) { bv = v; best = a/(1.-min(a,.92)); } }
+  gl_FragColor = vec4(mix(c0, best, amt), 1.); }` };
 
 /* ---------- 화면 ---------- */
 export class Stage {
@@ -120,14 +129,14 @@ export class Stage {
     this.grade = new ShaderPass(Grade);
     if (keep) for (const k in keep) if (k !== 'tDiffuse') this.grade.uniforms[k].value = keep[k].value;
     this.u = this.grade.uniforms;
-    this.passes.push(this.bloom, this.grade); this.passes.forEach(p => this.comp.addPass(p));
+    this.paint = new ShaderPass(Paint); this.paint.material.defines.R = lv > 1 ? 3 : 2; this.paint.enabled = lv > 0; this.passes.push(this.bloom, this.paint, this.grade); this.passes.forEach(p => this.comp.addPass(p));
     this.size();
   }
   use(scene, glow) { this.glow = glow || this.glow; this.fogP.glow = this.glow; this.scene = scene; this.rp.scene = scene; }
   quality(lv) { if (lv === this.level) return; this.level = lv; this.build(); }
   size() {
     const w = innerWidth, h = innerHeight, pr = Math.min(devicePixelRatio || 1, [1, 1.5, 1.75][this.level]);
-    this.r.setPixelRatio(pr); this.r.setSize(w, h, false); this.comp.setPixelRatio(pr); this.comp.setSize(w, h);
+    this.paint?.uniforms.px.value.set(1 / (w * pr) * Math.max(1, pr * .8), 1 / (h * pr) * Math.max(1, pr * .8)); this.r.setPixelRatio(pr); this.r.setSize(w, h, false); this.comp.setPixelRatio(pr); this.comp.setSize(w, h);
     this.view();
   }
   view() {
