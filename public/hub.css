@@ -357,3 +357,17 @@ img.fit{object-fit:contain!important;background:#fff}
 .sortbar a:first-child{padding-left:0}
 .sortbar a:last-child{border-right:0;padding-right:0}
 .sortbar a.on{color:#16213F;font-weight:800}
+
+/* 자료 목록: 종목 이름, 종목별 더보기 */
+.icert{font-size:13px;font-weight:700;color:#2B4C8C}
+.icert a{color:inherit}
+.icert a:hover{text-decoration:underline}
+.morebox{margin:16px 0 40px}
+.morebox>summary{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;border:1px solid #16213F;border-radius:12px;background:#fff;color:#16213F;font-size:16px;font-weight:700;cursor:pointer;list-style:none}
+.morebox>summary::-webkit-details-marker{display:none}
+.morebox>summary::after{content:"";width:8px;height:8px;margin-top:-4px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg)}
+.morebox[open]>summary::after{margin-top:4px;transform:rotate(-135deg)}
+.morebox>.muted{margin:14px 0 0;font-size:14px}
+.morebox>h3{margin:20px 0 6px;padding-bottom:6px;border-bottom:1px solid #D9E1EC;font-size:16px;font-weight:800}
+@media(max-width:720px){.morebox .cgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.list[id]{scroll-margin-top:84px}

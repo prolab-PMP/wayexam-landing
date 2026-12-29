@@ -306,7 +306,8 @@ function group(req, res, next) {
 
 const SORTS = [['', '추천순'], ['price', '가격순'], ['reviews', '리뷰순'], ['rating', '평점순']];
 const sortOf = (req) => (SORTS.some(([id]) => id && id === req.query.s) ? req.query.s : '');
-const priceNum = (i) => { const m = String(i.price || '').replace(/,/g, '').match(/\d+/); return m ? Number(m[0]) : Infinity; };
+// 가격이 없거나 원화가 아니면 맨 뒤로 보낸다
+const priceNum = (i) => { const m = String(i.price || '').replace(/,/g, '').match(/(\d+)원/); return m ? Number(m[1]) : Number.MAX_SAFE_INTEGER; };
 function sortItems(list, s) {
   if (!s) return list;
   const key = { price: (i) => priceNum(i), reviews: (i) => -(i.reviews || 0), rating: (i) => -(typeof i.rating === 'number' ? i.rating / (i.ratingScale || 5) : -1) }[s];
@@ -314,12 +315,12 @@ function sortItems(list, s) {
 }
 const sortBar = (base, s, hash) => `<nav class="sortbar" aria-label="정렬">${SORTS.map(([id, n]) => `<a class="${id === s ? 'on' : ''}" href="${base}${id ? '?s=' + id : ''}${hash || ''}"${id === s ? ' aria-current="true"' : ''}>${n}</a>`).join('')}</nav>`;
 
-function itemRow(i) {
+function itemRow(i, withCert) {
   const src = [i.own ? 'ProLab 자체 상품' : `출처 ${i.source || ''}`, i.seller && !i.own ? i.seller : '', i.checkedAt ? `${i.checkedAt} 확인` : ''].filter(Boolean).join(' · ');
   return `<article class="item${i.own ? ' own' : ''}"><div class="side"><span class="pframe">${svg(iconName(i.cert || '', (KIND[i.kind] || {}).icon || 'note'))}${okImg(i.thumb) ? IMG(i.thumb) : ''}</span>
 <a class="go" href="${esc(i.url)}" ${ext}>${i.kind === 'video' ? '영상 보기' : i.own ? '구매하기' : '사이트 가기'} ↗</a></div><div class="body">
 <span class="src">${i.own ? '<span class="badge">ProLab</span> ' : ''}${esc(src)}</span>
-<h3>${esc(i.title)}</h3>${rate(i, true)}${i.summary ? `<p>${esc(i.summary)}</p>` : ''}
+${withCert === true ? `<span class="icert">${CERT.has(i.cert) ? `<a href="${certHref(i.cert, i.kind)}">${esc(i.cert)}</a>` : COMMON}</span>` : ''}<h3>${esc(i.title)}</h3>${rate(i, true)}${i.summary ? `<p>${esc(i.summary)}</p>` : ''}
 ${i.price ? `<span class="price">${esc(i.price)}</span>` : ''}</div></article>`;
 }
 
@@ -335,7 +336,7 @@ function cert(req, res, next) {
   const srt = sortOf(req);
   const sections = kinds.map((k) => {
     const list = sortItems(items.filter((i) => i.kind === k.id), srt);
-    return `<section class="list" id="${k.id}"><div class="lh"><h2>${k.name}</h2>${list.length > 1 ? sortBar(certHref(name), srt, '#' + k.id) : ''}</div>${list.length ? list.map(itemRow).join('') : `<p class="empty">등록된 ${k.name} 자료가 아직 없습니다.</p>`}</section>`;
+    return `<section class="list" id="${k.id}"><div class="lh"><h2>${k.name}</h2>${list.length > 1 ? sortBar(certHref(name), srt, '#' + k.id) : ''}</div>${list.length ? list.map((i) => itemRow(i)).join('') : `<p class="empty">등록된 ${k.name} 자료가 아직 없습니다.</p>`}</section>`;
   }).join('\n');
   const body = `${header()}
 <section class="wrap sec">
@@ -365,15 +366,29 @@ ${CRITERIA.filter((c) => c.cert === name).map((c) => `<section class="list" id="
   }));
 }
 
+// 자료 목록: 먼저 LIST_N 건만 보여 주고, 나머지는 '더보기'에서 종목을 골라 본다
+const LIST_N = 30;
+function moreByCert(k, items, shown) {
+  const cnt = new Map();
+  items.forEach((i) => { if (CERT.has(i.cert)) cnt.set(i.cert, (cnt.get(i.cert) || 0) + 1); });
+  const types = TAX.types.map((t) => {
+    const certs = t.groups.flatMap((g) => g.certs).filter((c) => cnt.has(c)).sort((x, y) => x.localeCompare(y, 'ko'));
+    return certs.length ? `<h3>${esc(t.name)}</h3><div class="cgrid">${certs.map((c) => `<a class="chip has" href="${certHref(c, k.id)}">${esc(c)}<i>${cnt.get(c)}</i></a>`).join('')}</div>` : '';
+  }).join('');
+  const common = items.slice(shown).filter((i) => !CERT.has(i.cert));
+  return `<details class="morebox"><summary>종목별 더보기</summary><p class="muted">종목을 누르면 그 종목 페이지의 ${k.name} 목록으로 갑니다.</p>${types}${common.length ? `<h3>${COMMON}</h3><div class="list">${common.map((i) => itemRow(i)).join('')}</div>` : ''}</details>`;
+}
+
 function list(req, res, next) {
   const k = KIND[req.params.kind];
   if (!k || k.id === 'all') return next();
-  const items = byKind(k.id);
-  const groups = new Map();
-  items.forEach((i) => { const key = i.cert || '공통'; if (!groups.has(key)) groups.set(key, []); groups.get(key).push(i); });
+  const srt = sortOf(req);
+  const items = sortItems(byKind(k.id), srt);
+  const first = items.slice(0, LIST_N);
+  const over = items.length > first.length;
   const body = `${header()}
-<section class="wrap sec"><nav class="crumb"><a href="/">홈</a> › ${k.name}</nav><h1 class="title">${k.name}</h1><p class="muted">${k.sub} · ${items.length}건</p>${sortBar('/list/' + k.id, sortOf(req), '')}</section>
-<div class="wrap cols"><main>${items.length ? [...groups].map(([c, arr]) => `<section class="list"><h2>${CERT.has(c) ? `<a href="${certHref(c)}" style="color:inherit">${esc(c)}</a>` : esc(c)}</h2>${sortItems(arr, sortOf(req)).map(itemRow).join('')}</section>`).join('\n') : `<p class="empty">${k.name} 자료를 수집하고 있습니다.</p>`}</main></div>`;
+<section class="wrap sec"><nav class="crumb"><a href="/">홈</a> › ${k.name}</nav><h1 class="title">${k.name}</h1><p class="muted">${k.sub} · ${items.length}건${over ? ` 중 ${first.length}건` : ''}</p>${sortBar('/list/' + k.id, srt, '')}</section>
+<div class="wrap cols"><main>${items.length ? `<section class="list">${first.map((i) => itemRow(i, true)).join('')}</section>${over ? moreByCert(k, items, first.length) : ''}` : `<p class="empty">${k.name} 자료를 수집하고 있습니다.</p>`}</main></div>`;
   res.send(page({ title: `${k.name} 전체 목록 | wayexam`, desc: `기술사·전문자격 ${k.name} 자료를 시험별로 모았습니다.`, canonical: `/list/${k.id}`, body }));
 }
 
