@@ -83,4 +83,26 @@ vec3 woodcut(vec2 uv){ vec2 px = uv*res; vec2 w = uv + (vec2(fbm(uv*26.), fbm(uv
   float k = step(v, smoothstep(.42, .88, dark)*1.2)*step(d, 150.); k = max(k, smoothstep(.80, .86, dark)); k = max(k, edge(w, 2.3));
   k *= .78 + .22*step(.2, vn(px/1.4)); return mix(o, vec3(.085, .075, .095), clamp(k, 0., 1.)*.95); }
 
-void main(){ vec3 col = mode == 0 ? ink(vUv) : mode == 1 ? oil(vUv) : mode == 2 ? blueprint(vUv) : mode == 3 ? pencil(vUv) : woodcut(vUv); gl_FragColor = vec4(col, 1.); }
+// ── 5. 금박 청록산수: 금박 바탕, 군청·녹청 봉우리, 금선, 구름 띠 — 수묵의 화려한 쪽
+vec3 grand(vec2 uv){ vec2 px = uv*res; vec2 w = uv + (vec2(fbm(uv*36.), fbm(uv*36.+7.))-.5)*.004; float d = Dp(w); vec3 c = Cc(w), a = Aa(w); float l = lum(c); float asp = res.x/res.y;
+  vec2 lf = px/170.; vec2 cell = floor(lf), fr = fract(lf);
+  vec3 gold = vec3(.80, .61, .24)*(.86+.22*h1(cell))*(1.-.10*fbm(px/5.)); gold += vec3(.30, .24, .10)*pow(fbm(px/70.+cell*3.), 3.)*1.6; gold *= mix(.80, 1., smoothstep(0., .025, min(fr.x, fr.y)));
+  vec3 bg = gold;
+  float sd = length((uv-vec2(.80, .80))*vec2(asp, 1.)); bg = mix(bg, vec3(.80, .20, .12), smoothstep(.118, .112, sd)); bg = mix(bg, vec3(1., .88, .5), smoothstep(.006, 0., abs(sd-.115)));
+  for (int i = 0; i < 5; i++){ float fi = float(i); float n = fbm(vec2(uv.x*(1.5+fi*.85)+fi*7.3, fi*2.)); float ridge = 1.-abs(2.*n-1.);
+    float hgt = uH + (.10 + .66*pow(ridge, 1.6))*(1.-fi*.165) + (fbm(vec2(uv.x*22.+fi*3., 1.))-.5)*.03;
+    float below = smoothstep(hgt+.002, hgt-.002, uv.y), t = (hgt-uv.y)/.30;
+    vec3 col = mix(vec3(.07, .22, .50), vec3(.10, .47, .40), smoothstep(.05, .55, t + (fbm(uv*vec2(26., 10.)+fi*5.)-.5)*.5));
+    col *= .78 + .40*fbm(uv*vec2(110., 26.)+fi*9.); col = mix(col, vec3(.05, .10, .22), smoothstep(.5, .9, fbm(vec2(uv.x*60.+fi*11., uv.y*9.)))*.35);
+    col = mix(col, vec3(.95, .90, .76), smoothstep(.55, 1.05, t)); col = mix(col, vec3(1., .84, .42), smoothstep(.007, .001, abs(uv.y-hgt)));
+    bg = mix(bg, col, below); }
+  for (int k = 0; k < 3; k++){ float fk = float(k); float yc = uH + .10 + fk*.17; float cb = fbm(vec2(uv.x*2.6+fk*9., uv.y*13.+fk*4.)); float m = smoothstep(.50, .54, cb)*smoothstep(.085, .02, abs(uv.y-yc)); float rim = smoothstep(.50, .54, cb)*(1.-smoothstep(.54, .57, cb))*smoothstep(.085, .02, abs(uv.y-yc));
+    bg = mix(bg, vec3(.96, .93, .83), m*.92); bg = mix(bg, vec3(.98, .80, .36), rim*.9); }
+  vec3 pig = clamp(mix(vec3(lum(a)), a, 1.55), 0., 1.); float gr = smoothstep(.06, .2, a.g-max(a.r, a.b)); pig = mix(pig, vec3(.10, .50, .40), gr*.8);
+  float neutral = 1.-smoothstep(.05, .2, max(a.r, max(a.g, a.b))-min(a.r, min(a.g, a.b))); pig = mix(pig, mix(vec3(.93, .90, .80), vec3(.20, .30, .46), 1.-lum(a)), neutral*.75);
+  float tone = floor(smoothstep(.15, .85, l)*4.+.5)/4.; vec3 o = pig*mix(.50, 1.08, tone); o *= 1.-.07*fbm(px/4.);
+  o = mix(o, vec3(1., .86, .45), smoothstep(.86, .97, l)*.35*(1.-neutral));
+  float e = edge(w, 1.3)*(.55+.6*vn(px/4.5)); o = mix(o, vec3(.06, .06, .09), clamp(e, 0., 1.)*.92);
+  return mix(o, bg, smoothstep(16., 46., d)); }
+
+void main(){ vec3 col = mode == 0 ? ink(vUv) : mode == 1 ? oil(vUv) : mode == 2 ? blueprint(vUv) : mode == 3 ? pencil(vUv) : mode == 4 ? woodcut(vUv) : grand(vUv); gl_FragColor = vec4(col, 1.); }
