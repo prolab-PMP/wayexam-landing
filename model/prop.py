@@ -258,5 +258,60 @@ def excavator_(Y=0xf2b21b,DK=0x2a2d31,GY=0x4a4f55):
     P.box(K+[0,.0,.9],[.06,.05,.05],.02,DK,.4,res=.01,tris=150); P.plate(K+[0,-.02,.955]+np.array([0,0,0]),[.045,.035,.003],0xfdf6d8,.95)                 # 붐 작업등
     P.save('kit/excavator.glb')
 
+
+# ---------- 미니어처 시험용: 머리 큰 인형, 둥근 나무, 받침, 짓고 있는 작은 건물 ----------
+def figure_(kind='hero'):
+    P=Prop(); SK=0xffd7b5; hero=kind=='hero'; top=0xf4c20d if hero else 0xf26a1b; bot=0x2f5f9a if hero else 0x3a4a5c
+    head=lambda p:ell(p,[0,.86,0],[.27,.255,.25])
+    P.sdf(head,[-.3,.58,-.3],[.3,1.14,.3],SK,.12,res=.012,tris=5000)
+    for sx in (-1,1):
+        P.sdf(lambda p,sx=sx:ell(p,[sx*.105,.845,.232],[.034,.05,.02]),[sx*.105-.05,.78,.2],[sx*.105+.05,.91,.27],0x2a1c18,.7,res=.005,tris=300)
+        P.sdf(lambda p,sx=sx:ell(p,[sx*.105+.012,.865,.25],[.011,.013,.008]),[sx*.105-.01,.84,.23],[sx*.105+.03,.89,.27],0xffffff,.9,res=.003,tris=120)
+        P.sdf(lambda p,sx=sx:ell(p,[sx*.17,.775,.19],[.045,.026,.02]),[sx*.17-.06,.74,.16],[sx*.17+.06,.81,.23],0xf7a69a,.1,res=.006,tris=150)
+        P.sdf(lambda p,sx=sx:ell(p,[sx*.272,.84,0],[.03,.05,.04]),[sx*.27-.05,.78,-.06],[sx*.27+.05,.9,.06],SK,.12,res=.008,tris=150)
+    P.sdf(lambda p:ell(p,[0,.765,.245],[.03,.012,.012]),[-.04,.74,.22],[.04,.79,.27],0xc8605a,.3,res=.004,tris=120)
+    if hero:
+        hair=lambda p:np.maximum(su(su(ell(p,[0,.93,-.03],[.295,.24,.285]),ell(p,[.1,1.0,.16],[.16,.1,.13]),.05),ell(p,[-.13,.99,.15],[.14,.1,.12]),.05),-(ell(p,[0,.80,.2],[.235,.2,.2])))
+        P.sdf(hair,[-.33,.66,-.33],[.33,1.2,.33],0x5a3420,.25,res=.012,tris=5000)
+    else:
+        P.sdf(lambda p:np.maximum(ell(p,[0,.95,0],[.3,.24,.29]),.93-p[:,1]),[-.32,.9,-.32],[.32,1.22,.32],0xfdf6e8,.55,res=.012,tris=3000)
+        lathe(P,[0,.925,.03],[0,1,0],[(0,0),(.35,0),(.35,.022),(.29,.03),(0,.03)],0xfdf6e8,.55,n=28); P.box([0,1.185,0],[.03,.012,.2],.01,0xfdf6e8,.55,res=.006,tris=200)
+    body=lambda p:su(ell(p,[0,.43,0],[.2,.23,.15]),ell(p,[0,.3,0],[.19,.12,.14]),.05)
+    P.sdf(body,[-.24,.16,-.2],[.24,.68,.2],top,.15,res=.012,tris=3000)
+    if not hero:
+        for y in (.36,.5): P.sdf(lambda p,y=y:np.maximum(body(p)-.004,np.abs(p[:,1]-y)-.022),[-.25,y-.03,-.2],[.25,y+.03,.2],0xe9edf0,.7,res=.006,tris=600)
+    else:
+        P.box([0,.44,-.19],[.14,.16,.08],.06,0xe8642a,.2,res=.012,tris=600); P.box([0,.34,-.27],[.09,.06,.03],.025,0xd2551f,.2,res=.008,tris=200)
+        lathe(P,[-.13,.25,-.21],[1,0,0],[(0,0),(.05,0),(.05,.26),(0,.26)],0xf4efe2,.2,n=14)
+    for sx in (-1,1):
+        P.sdf(lambda p,sx=sx:cone(p,[sx*.2,.56,0],[sx*.27,.33,.03],.062,.05),[sx*.2-.12*1,.26,-.1],[sx*.27+.08,.64,.12],top,.15,res=.01,tris=500) if sx>0 else P.sdf(lambda p,sx=sx:cone(p,[sx*.2,.56,0],[sx*.27,.33,.03],.062,.05),[sx*.27-.08,.26,-.1],[sx*.2+.12,.64,.12],top,.15,res=.01,tris=500)
+        P.sdf(lambda p,sx=sx:ell(p,[sx*.275,.3,.035],[.05,.05,.05]),[sx*.275-.06,.24,-.03],[sx*.275+.06,.36,.1],SK,.12,res=.008,tris=200)
+        P.sdf(lambda p,sx=sx:cone(p,[sx*.09,.24,0],[sx*.095,.07,0],.085,.07),[sx*.09-.1,.04,-.1],[sx*.09+.1,.3,.1],bot,.15,res=.01,tris=500)
+        P.sdf(lambda p,sx=sx:ell(p,[sx*.098,.04,.035],[.075,.045,.115]),[sx*.098-.08,0,-.09],[sx*.098+.08,.09,.16],0xe8452e if hero else 0x5a4030,.3,res=.008,tris=400)
+    P.save('kit/fig_%s.glb'%kind)
+def tree_():
+    P=Prop(); P.sdf(lambda p:cone(p,[0,0,0],[0,1.3,0],.2,.12),[-.25,0,-.25],[.25,1.35,.25],0x9a6a42,.1,res=.02,tris=600)
+    f=lambda p:su(su(ell(p,[0,2.1,0],[1.05,.95,1.0]),ell(p,[.55,1.65,.25],[.7,.6,.7]),.2),su(ell(p,[-.6,1.75,-.2],[.72,.62,.7]),ell(p,[.05,2.75,-.1],[.62,.55,.6]),.2),.2)
+    P.sdf(f,[-1.5,.9,-1.4],[1.5,3.4,1.4],0x5fae52,.08,res=.035,tris=5000); P.save('kit/tree.glb')
+def base_(R=8.4):
+    P=Prop(); lathe(P,[0,-.7,0],[0,1,0],[(0,0),(R-.15,0),(R,.15),(R,.55),(R-.12,.7),(0,.7)],0x8fc46a,.05,n=96,cols=[0xb98a5a,0xb98a5a,0xa97c50,0x8fc46a,0x8fc46a])
+    lathe(P,[0,0,0],[0,1,0],[(0,.012),(5.9,.012),(6.1,0)],0xe4cf9c,.03,n=72); P.save('kit/base.glb')
+def build_():
+    P=Prop(); CN=0xcfcac0; W=3.0; D=2.0; H=2.6
+    P.box([0,.08,0],[W+.5,.08,D+.5],.04,0xbdb7ac,.1,res=.03,tris=500)
+    for f in range(2):
+        for x in (-W,0,W):
+            for z in (-D,D): P.box([x,.16+f*H+H/2-.1,z],[.2,H/2-.1,.2],.03,CN,.1,res=.02,tris=260)
+        P.box([0,.16+(f+1)*H-.1,0],[W+.35,.11,D+.35],.03,CN,.1,res=.03,tris=600)
+    for x in (-W,0,W):
+        for z in (-D,D):
+            for a,b in ((-.1,-.1),(.1,-.1),(-.1,.1),(.1,.1)): P.tube([x+a,.16+2*H,z+b],[x+a,.16+2*H+.55,z+b],.014,0x9a5a3a,.3,n=6)
+    for i in range(7):                       # 1층 옆벽: 쌓다 만 벽돌
+        n=6-(i//2)
+        for k in range(n): P.box([-W+.02,.22+i*.2,-D+.45+k*.56+(i%2)*.28],[.11,.09,.26],.02,0xb5533c if (i+k)%3 else 0xc26248,.1,res=.016,tris=70)
+    for k in range(3): P.box([1.5,.16+H+.14+k*.0,-.3+k*.0],[1.2,.03,.9],.01,0xd9b77a,.1,res=.012,tris=120) if k==0 else None
+    for k in range(4): P.box([W-.5,.24+k*.1,D+1.2],[.9,.045,.1],.015,0xd9b77a,.1,res=.014,tris=90)       # 각목 더미
+    P.save('kit/build.glb')
 if __name__=='__main__':
-    for k in sys.argv[1:] or ['cone','sign','rail','scaffold']: globals()[k+'_']()
+    for k in sys.argv[1:] or ['cone','sign','rail','scaffold']:
+        a=k.split(':'); globals()[a[0]+'_'](*a[1:])
