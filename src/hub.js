@@ -317,7 +317,7 @@ const sortBar = (base, s, hash) => `<nav class="sortbar" aria-label="정렬">${S
 function itemRow(i) {
   const src = [i.own ? 'ProLab 자체 상품' : `출처 ${i.source || ''}`, i.seller && !i.own ? i.seller : '', i.checkedAt ? `${i.checkedAt} 확인` : ''].filter(Boolean).join(' · ');
   return `<article class="item${i.own ? ' own' : ''}"><div class="side"><span class="pframe">${svg(iconName(i.cert || '', (KIND[i.kind] || {}).icon || 'note'))}${okImg(i.thumb) ? IMG(i.thumb) : ''}</span>
-<a class="go" href="${esc(i.url)}" ${ext}>${i.own ? '구매하기' : '사이트 가기'} ↗</a></div><div class="body">
+<a class="go" href="${esc(i.url)}" ${ext}>${i.kind === 'video' ? '영상 보기' : i.own ? '구매하기' : '사이트 가기'} ↗</a></div><div class="body">
 <span class="src">${i.own ? '<span class="badge">ProLab</span> ' : ''}${esc(src)}</span>
 <h3>${esc(i.title)}</h3>${rate(i, true)}${i.summary ? `<p>${esc(i.summary)}</p>` : ''}
 ${i.price ? `<span class="price">${esc(i.price)}</span>` : ''}</div></article>`;
