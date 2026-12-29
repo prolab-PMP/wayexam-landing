@@ -6,18 +6,19 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
 .chip{pointer-events:auto;box-sizing:border-box;height:40px;padding:0 14px;border-radius:20px;border:0;background:rgba(255,255,255,.88);color:#2b2f33;font:700 14px/40px inherit;font-family:inherit;white-space:nowrap;box-shadow:0 2px 8px rgba(60,40,20,.16)}
 button.chip.on{background:#1f4f9a;color:#fff}#sp{flex:1}
 #bQ{position:fixed;right:calc(12px + env(safe-area-inset-right));bottom:calc(26px + env(safe-area-inset-bottom));opacity:.9}
+#act{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(164px + env(safe-area-inset-bottom));background:#f2b705;color:#2b2f33;height:46px;line-height:46px;border-radius:23px;padding:0 20px;font-size:15px}
 #joy{position:fixed;left:calc(22px + env(safe-area-inset-left));bottom:calc(26px + env(safe-area-inset-bottom));width:116px;height:116px;border-radius:50%;background:rgba(255,255,255,.34);box-shadow:inset 0 0 0 2px rgba(255,255,255,.75)}
 #nub{position:absolute;left:33px;top:33px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.94);box-shadow:0 2px 8px rgba(0,0,0,.2)}
 #load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#f3e3d2;color:#5a4a3a;font-weight:700;font-size:16px}
 </style>
 <canvas id=c></canvas>
 <div id=top><div class=chip id=where>현장 1호</div><div id=sp></div><button class=chip id=bTop>위에서</button><button class=chip id=bFloor>도면</button><button class=chip id=bBlue>청사진</button></div><button class=chip id=bQ>화질</button>
-<div id=joy><div id=nub></div></div><div id=load>현장 짓는 중…</div>
+<button class=chip id=act hidden></button><div id=joy><div id=nub></div></div><div id=load>현장 짓는 중…</div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'; import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'; import { BokehPass } from 'three/addons/postprocessing/BokehPass.js'; import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'; import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-const $ = s => document.querySelector(s), qs = new URLSearchParams(location.search), V = '?v=4';
+const $ = s => document.querySelector(s), qs = new URLSearchParams(location.search), V = '?v=6';
 // ── 화질: 폰은 보통, 컴퓨터는 높음에서 시작. 단추로 바꾼다
 const QN = ['low', 'mid', 'high'], QK = { low: '낮음', mid: '보통', high: '높음' }; let Q = qs.get('q') || localStorage.getItem('s1q') || (matchMedia('(pointer:coarse)').matches ? 'mid' : 'high'); if (!QN.includes(Q)) Q = 'mid';
 const QS = { low: { pr: 1, sh: 1024, dof: 0 }, mid: { pr: 1.5, sh: 2048, dof: 0 }, high: { pr: 2, sh: 2048, dof: 1 } }[Q]; $('#bQ').textContent = '화질 ' + QK[Q];
@@ -38,12 +39,24 @@ const D = await (await fetch('k/site.json' + V)).json(), F = D.F, [SX, SZ] = D.s
 const flat = (x0, z0, x1, z1, y, hex, gl = .05, ro = 1) => { const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0), c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 4); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b, gl], i * 4); g.setAttribute('color', new THREE.BufferAttribute(a, 4)); const m = new THREE.Mesh(g, clay); m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); m.receiveShadow = true; m.renderOrder = ro; s.add(m); return m; };
 const [FX0, FZ0, FX1, FZ1] = D.fence, [GX0, GX1] = D.gate;
 flat(-120, -120, 120, 120, -.03, 0x93c86c); const yard = flat(FX0 - .4, FZ0 - .4, FX1 + .4, FZ1 + .4, 0, 0xe6d2a2); flat(GX0 - .3, FZ1 + .4, GX1 + .3, 13.2, -.005, 0xdcc79a); flat(-120, 13.2, 120, 18.6, -.012, 0x73777d, .12); for (let x = -58; x < 60; x += 4) flat(x, 15.8, x + 2, 15.98, -.006, 0xf4f1e6, .2);
+{ const w = D.walk; for (let i = 0; i < w.length - 1; i++) { const [a, b] = w[i], [c, d] = w[i + 1]; flat(Math.min(a, c) - .6, Math.min(b, d) - .6, Math.max(a, c) + .6, Math.max(b, d) + .6, .004, 0x58b47c, .1, 2); }
+  const p = D.park, ws = D.wash; flat(p[0] - .3, p[1] - .2, p[2] + .1, p[3] + .2, .003, 0x8b8f94, .12, 2); for (const x of [p[0], (p[0] + p[2]) / 2, p[2]]) flat(x - .06, p[1], x + .06, p[3], .006, 0xf4f1e6, .2, 3); flat(p[0], p[1] - .06, p[2], p[1] + .06, .006, 0xf4f1e6, .2, 3);
+  flat(ws[0], ws[1], ws[2], ws[3], .004, 0x5d6268, .3, 2); for (let z = ws[1] + .15; z < ws[3]; z += .22) flat(ws[0] + .12, z, ws[2] - .12, z + .09, .008, 0x9aa0a6, .7, 3); }
 // ── 모형 올리기
 const L = new GLTFLoader(), names = [...new Set(D.inst.map(i => i[0])), 'h_body', 'h_armL', 'h_armR', 'h_legL', 'h_legR'], GEO = {};
 await Promise.all(names.map(async n => { let g; (await L.loadAsync('k/' + n + '.glb' + V)).scene.traverse(m => { if (m.isMesh) g = m.geometry; }); GEO[n] = g; }));
-for (const [n, x, y, z, ry, sc] of D.inst) { const m = new THREE.Mesh(GEO[n], clay); m.position.set(x, y, z); m.rotation.y = ry; if (sc) m.scale.setScalar(sc); m.castShadow = m.receiveShadow = true; m.updateMatrix(); m.matrixAutoUpdate = false; s.add(m); }
+const HIDE = new Set(['scaffold', 'office', 'car', 'excavator', 'mound', 'tree', 'fig_worker', 'bricks', 'cement']), hides = [];
+for (const [n, x, y, z, ry, sc] of D.inst) { const m = new THREE.Mesh(GEO[n], clay); m.position.set(x, y, z); m.rotation.y = ry; if (sc) m.scale.setScalar(sc); m.castShadow = m.receiveShadow = true; m.updateMatrix(); m.matrixAutoUpdate = false; s.add(m); if (HIDE.has(n)) { m.updateMatrixWorld(); hides.push([m, new THREE.Box3().setFromObject(m).expandByScalar(.3)]); } }
+const fences = []; for (const o of s.children) if (o.isMesh && o.geometry === GEO.fence) fences.push(o);
 const board = (t, w, h, x, y, z, ry, bg, fg, px = 150) => { const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * h / w); const g = c.getContext('2d'); g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height); g.fillStyle = fg; g.font = `800 ${px}px system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 512, c.height / 2 + 6); const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tx, roughness: .7 })); m.position.set(x, y, z); m.rotation.y = ry; s.add(m); return m; };
-board('안 전 제 일', 4.4, .72, 6, 3.2, FZ1 + .07, 0, '#1f8a4c', '#ffffff'); board('안 전 제 일', 4.4, .72, 6, 3.2, FZ1 - .07, Math.PI, '#1f8a4c', '#ffffff'); board('현장사무실', 1.06, .36, -10.6, 2.2, -6.6 + 1.24, 0, '#1f8a4c', '#ffffff', 190);
+board('안 전 제 일', 4.4, .72, 6, 3.2, FZ1 + .07, 0, '#1f8a4c', '#ffffff'); board('안 전 제 일', 4.4, .72, 6, 3.2, FZ1 - .07, Math.PI, '#1f8a4c', '#ffffff'); { const o = D.inst.find(i => i[0] == 'office'), c = Math.cos(o[4]), n = Math.sin(o[4]), lx = -.6, lz = 1.24; board('현장사무실', 1.06, .36, o[1] + lx * c + lz * n, 2.2, o[3] - lx * n + lz * c, o[4], '#1f8a4c', '#ffffff', 190); }
+board('주 차 장', 2.2, .6, (D.park[0] + D.park[2]) / 2, 1.2, FZ1 - .09, Math.PI, '#2f6fb5', '#ffffff', 170); board('세륜시설 · 서행', 2.0, .5, FX1 - .09, 1.25, 8.0, -Math.PI / 2, '#f2b705', '#2b2f33', 120);
+const decal = (t, w, h, x, z, rot, fg = 'rgba(255,255,255,.92)') => { const c = document.createElement('canvas'); c.width = 512; c.height = Math.round(512 * h / w); const g = c.getContext('2d'); g.fillStyle = fg; g.font = `800 ${Math.round(c.height * .7)}px system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 256, c.height / 2 + 4); const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false })); m.rotation.set(-Math.PI / 2, 0, rot); m.position.set(x, .012, z); m.renderOrder = 5; s.add(m); return m; };
+decal('안전통로', 1.7, .5, 2.4, 6.0, 0); decal('안전통로', 1.1, .33, 4.8, 8.2, 0); decal('P', .9, 1.1, (D.park[0] * 3 + D.park[2]) / 4, 9.2, 0); decal('P', .9, 1.1, (D.park[0] + D.park[2] * 3) / 4, 9.2, 0);
+// ── 계단 끝: 떠 있는 화살표 + 가까이 가면 올라가기·내려가기 단추
+const ENDS = [], LV = y => F.reduce((b, f, i) => Math.abs(f - y) < Math.abs(F[b] - y) ? i : b, 0) + 1; for (const a of D.ramps) { const zc = (a.r[1] + a.r[3]) / 2, d = Math.sign(a.x1 - a.x0);
+  ENDS.push({ x: a.x0, y: a.y0, z: zc, dx: d, up: 1, t: `계단으로 ${LV(a.y1)}층 올라가기`, pts: [[a.x0 - .8 * d, zc], [a.x1 + .9 * d, zc]] }, { x: a.x1, y: a.y1, z: zc, dx: -d, up: 0, t: `계단으로 ${LV(a.y0)}층 내려가기`, pts: [[a.x1 + .8 * d, zc], [a.x0 - .9 * d, zc]] }); }
+for (const e of ENDS) { const m = new THREE.Mesh(new THREE.ConeGeometry(.17, .34, 4), new THREE.MeshStandardMaterial({ color: e.up ? 0xf2b705 : 0x2f6fb5, roughness: .4, emissive: e.up ? 0x6a4c00 : 0x10305a })); m.rotation.x = e.up ? 0 : Math.PI; m.position.set(e.x - e.dx * .35, e.y + 1.95, e.z); s.add(m); e.m = m; }
 // ── 주인공 인형: 팔다리가 따로 움직인다
 const H = new THREE.Group(), part = (n, x, y) => { const m = new THREE.Mesh(GEO[n], clay); m.position.set(x, y, 0); m.castShadow = true; H.add(m); return m; };
 const hb = part('h_body', 0, 0), aL = part('h_armL', .2, .56), aR = part('h_armR', -.2, .56), lL = part('h_legL', .09, .24), lR = part('h_legR', -.09, .24); s.add(H);
@@ -55,9 +68,13 @@ const push = () => { for (let k = 0; k < 2; k++) for (const [x0, z0, x1, z1, y0,
 const oloc = (q, x, z) => { const c = Math.cos(q[4]), n = Math.sin(q[4]), dx = x - q[0], dz = z - q[1]; return [dx * c - dz * n, dx * n + dz * c, c, n]; };
 const pushO = () => { for (const q of D.obb) { if (P.y + 1.0 < q[5] || P.y + .28 > q[6]) continue; const [lx, lz, c, n] = oloc(q, P.x, P.z), cx = Math.min(q[2], Math.max(-q[2], lx)), cz = Math.min(q[3], Math.max(-q[3], lz)); let dx = lx - cx, dz = lz - cz, d = Math.hypot(dx, dz); if (d >= RAD) continue; let nx, nz; if (d < 1e-5) { const e = [lx + q[2], q[2] - lx, lz + q[3], q[3] - lz], i = e.indexOf(Math.min(...e)); nx = i == 0 ? -q[2] - RAD : i == 1 ? q[2] + RAD : lx; nz = i == 2 ? -q[3] - RAD : i == 3 ? q[3] + RAD : lz; } else { nx = cx + dx / d * RAD; nz = cz + dz / d * RAD; } P.x = q[0] + nx * c + nz * n; P.z = q[1] - nx * n + nz * c; } };
 const inside = () => Math.abs(P.x) < SX + .1 && Math.abs(P.z) < SZ + .1;
+let goal = null, T = 0, near = null;
 function step(dt) {
-  let m = Math.hypot(mv.x, mv.y), vx = 0, vz = 0;
+  let m = Math.hypot(mv.x, mv.y), vx = 0, vz = 0; T += dt; if (m > .08) goal = null;
   if (m > .08) { const sn = Math.sin(C.yaw), cs = Math.cos(C.yaw), k = (m > .92 ? 4.4 : 2.9) * Math.min(1, m) / m; vx = (mv.x * cs + mv.y * sn) * k; vz = (-mv.x * sn + mv.y * cs) * k; if (!drag.on) C.yaw -= mv.x * Math.min(1, m) * dt * 1.05; }
+  if (goal) { const [gx, gz] = goal.pts[goal.i], dx = gx - P.x, dz = gz - P.z, d = Math.hypot(dx, dz); if (d < .25) { goal.i++; goal.best = 1e9; goal.t = 0; if (goal.i >= goal.pts.length) goal = null; } else { vx = dx / d * 2.9; vz = dz / d * 2.9; goal.t += dt; if (d < goal.best - .05) { goal.best = d; goal.t = 0; } if (goal.t > 2.5) goal = null; const f = Math.atan2(vx, vz); if (!drag.on) C.yaw += Math.atan2(Math.sin(f + Math.PI - C.yaw), Math.cos(f + Math.PI - C.yaw)) * Math.min(1, dt * 1.6); } }
+  near = null; for (const e of ENDS) { e.m.position.y = e.y + 1.95 + Math.sin(T * 3 + e.x) * .08; e.m.rotation.y = T * 1.5; if (Math.abs(P.y - e.y) > .5) continue; const d = Math.hypot(P.x - e.x, P.z - e.z); if (d < 2.6 && (!near || d < near.d) && (P.x - e.x) * e.dx < .5) near = { e, d };
+    if (!goal && d < 1.7 && vx * e.dx > .8 && (P.x - e.x) * e.dx < .3) { const k = Math.min(1, dt * 5); vz += (e.z - P.z) * 4 * k / Math.max(dt, .001) * .02; } }
   const n = Math.max(1, Math.ceil(Math.hypot(vx, vz) * dt / .12)); for (let i = 0; i < n; i++) { P.x += vx * dt / n; P.z += vz * dt / n; push(); pushO(); }
   P.x = Math.max(-60, Math.min(60, P.x)); P.z = Math.max(-60, Math.min(60, P.z));
   const g = groundAt(P.x, P.z, P.y); if (g >= P.y - .02) { P.y += (g - P.y) * Math.min(1, dt * 16); P.vy = 0; } else { P.vy -= 20 * dt; P.y += P.vy * dt; if (P.y < g) { P.y = g; P.vy = 0; } }
@@ -65,14 +82,18 @@ function step(dt) {
   P.ph += dt * (2.4 + P.sp * 2.3); const w = Math.min(1, P.sp / 2.6), sw = Math.sin(P.ph) * w; H.position.set(P.x, P.y + Math.abs(Math.cos(P.ph)) * .035 * w, P.z); H.rotation.y = P.face; lL.rotation.x = -sw * .85; lR.rotation.x = sw * .85; aL.rotation.x = sw * .7; aR.rotation.x = -sw * .7; hb.rotation.z = Math.sin(P.ph) * .03 * w; hb.rotation.x = .06 * w;
   // 카메라: 기본은 캐릭터 뒤 눈높이. "위에서"를 켜면 내려다본다(건물 안에서는 늘 눈높이). 벽·난간·바닥판에 가리면 당겨 온다
   const ins = inside() ? 1 : 0; C.i += (ins - C.i) * Math.min(1, dt * 3); C.e += (((VW && !ins) ? 0 : 1) - C.e) * Math.min(1, dt * 2.6); const e = C.e * C.e * (3 - 2 * C.e), lp = (a, b, t) => a + (b - a) * t;
-  const pit = Math.max(.03, Math.min(1.25, lp(.80, .20, e) + C.dp * (1 - .4 * e))), want = lp(20, lp(4.2, 3.0, C.i), e), th = lp(.55, .95, e); cam.fov = lp(30, 50, e); C.tg.set(P.x, P.y + th, P.z);
-  const cp = Math.cos(pit), dx = Math.sin(C.yaw) * cp, dy = Math.sin(pit), dz = Math.cos(C.yaw) * cp; let dd = want;
-  if (e > .5) for (let t = .5; t <= want; t += .15) { const x = C.tg.x + dx * t, y = C.tg.y + dy * t, z = C.tg.z + dz * t; let hit = 0;
-    for (const q of D.solids) if ((q[2] - q[0] > .6 || q[3] - q[1] > .6) && x > q[0] - .12 && x < q[2] + .12 && z > q[1] - .12 && z < q[3] + .12 && y > q[4] && y < q[5]) { hit = 1; break; }
-    if (!hit) for (const q of D.obb) if ((q[2] > .5 || q[3] > .5) && y > q[5] && y < q[6]) { const [lx, lz] = oloc(q, x, z); if (Math.abs(lx) < q[2] + .12 && Math.abs(lz) < q[3] + .12) { hit = 1; break; } }
-    if (!hit) for (const f of D.floors) if (f.y > P.y + .6 && y > f.y - .36 && y < f.y + .15 && inR(f.r, x, z) && !f.holes.some(h => inR(h, x, z))) { hit = 1; break; }
-    if (hit) { dd = Math.max(1.5, t - .3); break; } }
-  if (dd < C.d) C.d = dd; else C.d += (dd - C.d) * Math.min(1, dt * 3.5); const dist = C.d; C.pos.set(C.tg.x + dx * dist, C.tg.y + dy * dist, C.tg.z + dz * dist); C.pos.y = Math.max(C.pos.y, groundAt(C.pos.x, C.pos.z, C.pos.y + .3) + .3);
+  const pit = Math.max(.03, Math.min(1.25, lp(.80, .20, e) + C.dp * (1 - .4 * e))), want = lp(20, lp(4.2, 3.2, C.i), e), th = lp(.55, .95, e); C.tg.set(P.x, P.y + th, P.z);
+  const asp = cam.aspect, tall = Math.min(1, Math.max(0, (1 - asp) / .5)); cam.fov = lp(30, 50 + 12 * tall, e); const wantD = want * (1 + lp(.6, .3, e) * tall);
+  const cp = Math.cos(pit), dx = Math.sin(C.yaw) * cp, dy = Math.sin(pit), dz = Math.cos(C.yaw) * cp; let dd = wantD;
+  // 간격은 지킨다: 큰 물체(사무실·차·굴착기·비계)에 가릴 때만 조금(최대 28%) 당기고, 기둥·난간·울타리로는 당기지 않는다
+  if (e > .5) for (let t = .6; t <= wantD; t += .2) { const x = C.tg.x + dx * t, y = C.tg.y + dy * t, z = C.tg.z + dz * t; let hit = 0;
+    for (const q of D.obb) if ((q[2] > .9 && q[3] > .9) && y > q[5] && y < q[6]) { const [lx, lz] = oloc(q, x, z); if (Math.abs(lx) < q[2] + .12 && Math.abs(lz) < q[3] + .12) { hit = 1; break; } }
+    if (hit) { dd = Math.max(wantD * .72, t - .3); break; } }
+  if (dd < C.d) C.d += (dd - C.d) * Math.min(1, dt * 8); else C.d += (dd - C.d) * Math.min(1, dt * 3.5); const dist = C.d; C.pos.set(C.tg.x + dx * dist, C.tg.y + dy * dist, C.tg.z + dz * dist);
+  for (const f of D.floors) if (f.y > P.y + 1.2 && inR(f.r, C.pos.x, C.pos.z) && !f.holes.some(h => inR(h, C.pos.x, C.pos.z))) C.pos.y = Math.min(C.pos.y, f.y - .55);
+  C.pos.y = Math.max(C.pos.y, groundAt(C.pos.x, C.pos.z, C.pos.y + .3) + .3);
+  for (const [m, b] of hides) m.visible = !b.containsPoint(C.pos);
+  for (const o of fences) { const al = Math.abs(Math.sin(o.rotation.y)) < .5, c0 = al ? C.pos.z - o.position.z : C.pos.x - o.position.x, p0 = al ? P.z - o.position.z : P.x - o.position.x; let v = true; if (c0 * p0 < 0) { const k = c0 / (c0 - p0), u = al ? C.pos.x + (P.x - C.pos.x) * k - o.position.x : C.pos.z + (P.z - C.pos.z) * k - o.position.z; if (Math.abs(u) < 1.6) v = false; } o.visible = v; }
   cam.position.copy(C.pos); cam.lookAt(C.tg); cam.updateProjectionMatrix(); C.dist = dist; C.ee = e;
 }
 // ── 조작: 왼쪽 아래 조이스틱, 화면 끌기로 시점, 자판 WASD·화살표
@@ -100,14 +121,18 @@ let bpFloor = null; const mkFloor = () => { const x0 = FX0 - .4, z0 = FZ0 - .4, 
   for (const [a, up] of [[D.ramps[0], '계단 1→2층'], [D.ramps[1], '계단 2→3층']]) { const q = a.r; rect(Math.min(a.x0, a.x1), q[1], Math.max(a.x0, a.x1), q[3], 3); const st = (a.x1 - a.x0) / 14; for (let i = 1; i < 14; i++) line(a.x0 + st * i, q[1], a.x0 + st * i, q[3], 1.5); const zc = (q[1] + q[3]) / 2; line(a.x0 + st, zc, a.x1 - st, zc, 2.5); const dx = Math.sign(st) * .3; line(a.x1 - st, zc, a.x1 - st - dx, zc - .2, 2.5); line(a.x1 - st, zc, a.x1 - st - dx, zc + .2, 2.5); txt(up, (a.x0 + a.x1) / 2, zc + (q[1] < 0 ? .95 : -.95), 24); }
   g.strokeStyle = 'rgba(255,196,60,.95)'; g.fillStyle = 'rgba(255,196,60,.95)'; rect(FX0, FZ0, FX1, FZ1, 5, [22, 12]); txt('가설울타리 H 1.8', FX0 + 3.4, FZ0 + .5, 24); g.strokeStyle = Wt; g.fillStyle = Wt;
   g.clearRect; g.fillStyle = '#143f7c'; g.fillRect(X(GX0), Z(FZ1) - 8, (GX1 - GX0) * k, 16); g.fillStyle = Wt; g.lineWidth = 2.5; g.beginPath(); g.arc(X(GX0), Z(FZ1), (GX1 - GX0) / 2 * k, -Math.PI / 2, 0); g.stroke(); g.beginPath(); g.arc(X(GX1), Z(FZ1), (GX1 - GX0) / 2 * k, Math.PI, -Math.PI / 2); g.stroke(); txt('출입구 W 4.0', (GX0 + GX1) / 2, FZ1 - 2.5, 26);
-  const LB = { office: ['현장사무실', 3.05, 1.25], scaffold: ['강관비계', 1.06, .75], bricks: ['벽돌', .6, .55], cement: ['시멘트', .6, .55], rebar: ['철근', 2.05, .2], pipes: ['강관', 1.65, .16], ply: ['거푸집 합판', .95, .5], car: ['차량', 1.1, 2.35], excavator: ['굴착기', 1.3, 2.2], mound: ['토사', 2.3, 1.9] };
-  for (const [n, x, y, z, ry] of D.inst) { if (y > .5 || !LB[n]) continue; const [t, hx, hz] = LB[n]; g.save(); g.translate(X(x), Z(z)); g.rotate(-ry); g.lineWidth = 2.5; g.setLineDash(n == 'mound' || n == 'car' || n == 'excavator' ? [10, 8] : []); if (n == 'mound') { g.beginPath(); g.ellipse(0, 0, hx * k, hz * k, 0, 0, 7); g.stroke(); } else g.strokeRect(-hx * k, -hz * k, hx * 2 * k, hz * 2 * k); g.setLineDash([]); g.restore(); if (n != 'scaffold' || z < 0) txt(t, x, z + (n == 'rebar' || n == 'pipes' ? .55 : 0), 22); }
+  { const p = D.park, ws = D.wash, yd = D.yard; rect(p[0], p[1], p[2], p[3], 3); line((p[0] + p[2]) / 2, p[1], (p[0] + p[2]) / 2, p[3], 2.5); txt('주차장 2대', (p[0] + p[2]) / 2, p[1] - .45, 24); rect(ws[0], ws[1], ws[2], ws[3], 3, [8, 6]); txt('세륜시설', (ws[0] + ws[2]) / 2, ws[1] - .4, 22);
+    g.strokeStyle = 'rgba(120,230,170,.95)'; g.fillStyle = 'rgba(120,230,170,.95)'; const w = D.walk; for (let i = 0; i < w.length - 1; i++) { const [a, b] = w[i], [c2, d2] = w[i + 1], h = a == c2; line(a - (h ? .6 : 0), b - (h ? 0 : .6), c2 - (h ? .6 : 0), d2 - (h ? 0 : .6), 2.5, [14, 8]); line(a + (h ? .6 : 0), b + (h ? 0 : .6), c2 + (h ? .6 : 0), d2 + (h ? 0 : .6), 2.5, [14, 8]); } txt('안전통로 W 1.2', 2.4, 5.0, 22); g.strokeStyle = Wt; g.fillStyle = Wt;
+    rect(yd[0], yd[1], yd[2], yd[3], 2.5, [18, 10]); txt('자재 야적장', (yd[0] + yd[2]) / 2, yd[3] + .45, 24); }
+  const LB = { office: ['현장사무실', 3.05, 1.25], scaffold: ['강관비계', 1.06, .75], bricks: ['벽돌', .6, .55], cement: ['시멘트', .6, .55], rebar: ['철근', 2.05, .2], pipes: ['강관', 1.65, .16], ply: ['거푸집 합판', .95, .5], car: ['', 1.1, 2.35], excavator: ['굴착기', 1.3, 2.2], mound: ['토사', 2.3, 1.9] };
+  for (const [n, x, y, z, ry] of D.inst) { if (y > .5 || !LB[n]) continue; const [t, hx, hz] = LB[n]; g.save(); g.translate(X(x), Z(z)); g.rotate(-ry); g.lineWidth = 2.5; g.setLineDash(n == 'mound' || n == 'car' || n == 'excavator' ? [10, 8] : []); if (n == 'mound') { g.beginPath(); g.ellipse(0, 0, hx * k, hz * k, 0, 0, 7); g.stroke(); } else g.strokeRect(-hx * k, -hz * k, hx * 2 * k, hz * 2 * k); g.setLineDash([]); g.restore(); if (n == 'office') txt(t, x, z, 22, Math.PI / 2); else if (n != 'scaffold' || z < 0) txt(t, x, z + (n == 'rebar' || n == 'pipes' ? .55 : 0), 22); }
   const ex = D.inst.find(i => i[0] == 'excavator'); g.setLineDash([16, 12]); g.lineWidth = 2.5; g.beginPath(); g.arc(X(ex[1]), Z(ex[3]), 4.4 * k, 0, 7); g.stroke(); g.setLineDash([]); txt('작업반경 R 4.4 · 출입금지', ex[1], ex[3] + 4.8, 24);
   for (const [n, x, y, z] of D.inst) if (n == 'cone' && y < .5) { g.lineWidth = 2; g.beginPath(); g.arc(X(x), Z(z), .22 * k, 0, 7); g.stroke(); line(x - .22, z, x + .22, z, 2); line(x, z - .22, x, z + .22, 2); }
-  g.lineWidth = 4; g.strokeRect(X(-13.4), Z(8.1), 7.0 * k, 2.3 * k); line(-13.4, 9.3, -6.4, 9.3, 2); line(-9.9, 9.3, -9.9, 10.4, 2); txt('과락도 현장 1호 배치도', -9.9, 8.7, 38); txt('축척 1 / 50', -11.65, 9.85, 26); txt('도면 A-101', -8.15, 9.85, 26);
+  g.lineWidth = 4; g.strokeRect(X(-7.6), Z(8.3), 7.0 * k, 2.3 * k); line(-7.6, 9.5, -.6, 9.5, 2); line(-4.1, 9.5, -4.1, 10.6, 2); txt('과락도 현장 1호 배치도', -4.1, 8.9, 38); txt('축척 1 / 50', -5.85, 10.05, 26); txt('도면 A-101', -2.35, 10.05, 26);
   g.lineWidth = 3; g.beginPath(); g.arc(X(12), Z(-8), .8 * k, 0, 7); g.stroke(); line(12, -7.3, 12, -8.9, 3); line(12, -8.9, 11.7, -8.3, 3); line(12, -8.9, 12.3, -8.3, 3); txt('N', 12, -9.35, 30);
   const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = r.capabilities.getMaxAnisotropy(); const m = new THREE.Mesh(new THREE.PlaneGeometry(WM, HM), new THREE.MeshStandardMaterial({ map: tx, roughness: .82 })); m.rotation.x = -Math.PI / 2; m.position.set(x0 + WM / 2, .001, z0 + HM / 2); m.receiveShadow = true; s.add(m); return m; };
 let FL = 0, BL = 0, VW = 0; const setTop = v => { VW = v; $('#bTop').classList.toggle('on', !!v); }, setFloor = v => { FL = v; if (v && !bpFloor) bpFloor = mkFloor(); if (bpFloor) bpFloor.visible = !!v; yard.visible = !v; $('#bFloor').classList.toggle('on', !!v); }, setBlue = v => { BL = v; $('#bBlue').classList.toggle('on', !!v); };
+const act = $('#act'); let actE = null; act.onclick = () => { if (actE) goal = { pts: actE.pts, i: 0, t: 0, best: 1e9 }; }; const hud = () => { const e = !goal && near ? near.e : null; if (e !== actE) { actE = e; act.hidden = !e; if (e) act.textContent = e.t + (e.up ? ' ↑' : ' ↓'); } };
 $('#bTop').onclick = () => setTop(!VW); $('#bFloor').onclick = () => setFloor(!FL); $('#bBlue').onclick = () => setBlue(!BL);
 // ── 그리기: 기본(미니어처, 높음이면 초점 흐림) / 청사진(켤 때만)
 let comp = null, bokeh = null, RT = null, quad = null;
@@ -138,7 +163,7 @@ function draw() {
 }
 size(); addEventListener('resize', size); step(.016); $('#load').remove(); r.info.autoReset = false;
 if (qs.has('top')) setTop(1); if (qs.has('floor')) setFloor(1); if (qs.has('blue')) setBlue(1);
-window.G = { P, C, mv, step, draw, groundAt, setFloor, setBlue, setTop, D, info: () => r.info.render, cam };
-if (!qs.has('man')) { let t0 = performance.now(); const loop = t => { const dt = Math.min(.05, (t - t0) / 1000); t0 = t; step(dt); draw(); requestAnimationFrame(loop); }; requestAnimationFrame(loop); } else { draw(); window.__done = 1; }
+window.G = { ENDS, go: e => { goal = { pts: e.pts, i: 0, t: 0, best: 1e9 }; }, busy: () => !!goal, hud, P, C, mv, step, draw, groundAt, setFloor, setBlue, setTop, D, info: () => r.info.render, cam };
+if (!qs.has('man')) { let t0 = performance.now(); const loop = t => { const dt = Math.min(.05, (t - t0) / 1000); t0 = t; step(dt); hud(); draw(); requestAnimationFrame(loop); }; requestAnimationFrame(loop); } else { draw(); window.__done = 1; }
 </script>
 </html>
