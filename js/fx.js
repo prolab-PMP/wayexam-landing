@@ -30,16 +30,17 @@ void main(){                                         // 먼 곳이 하늘색으�
   float z = texture2D(depth, vUv).r; vec4 q = inv * vec4(vUv*2.-1., z*2.-1., 1.); vec3 v = q.xyz/q.w - eye; float len = length(v); vec3 d = v/len; float T = 1.; vec3 C = vec3(0.);
   if (z < .99999) { float h = .022, y = max(eye.y, 0.), k = d.y*h; float a = exp(-y*h) * (abs(k*len) < .001 ? len : (1.-exp(-k*len))/k); T = exp(-max(a - 14., 0.) * thick); C = airColor(d, air) * (1.-T); }
   gl_FragColor = vec4(clamp(C,0.,60.), clamp(T,0.,1.)); }` });
-    this.c = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { a: { value: null }, b: { value: this.rt.texture }, depth: U.depth2 = { value: null }, inv: this.m.uniforms.inv, eye: this.m.uniforms.eye, air: U.air, wet: U.wet, white: U.white, nz: U.noise, sunD: { value: SUN }, t: U.t }, vertexShader: vs,
+    this.c = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { a: { value: null }, b: { value: this.rt.texture }, depth: U.depth2 = { value: null }, inv: this.m.uniforms.inv, eye: this.m.uniforms.eye, air: U.air, wet: U.wet, white: U.white, viv: U.vivid, nz: U.noise, sunD: { value: SUN }, t: U.t }, vertexShader: vs,
       fragmentShader: FOG_COLOR + `
-uniform sampler2D a,b,depth,nz; uniform mat4 inv; uniform vec3 eye, air; uniform float wet, white, t; varying vec2 vUv;
+uniform sampler2D a,b,depth,nz; uniform mat4 inv; uniform vec3 eye, air; uniform float wet, white, t, viv; varying vec2 vUv;
 void main(){ vec4 f = texture2D(b,vUv); vec3 c = texture2D(a,vUv).rgb; if (!(dot(c,vec3(1.)) >= 0. && dot(c,vec3(1.)) < 3000.)) c = vec3(0.);
+  float pk = 1.; { float z = texture2D(depth, vUv).r; if (z < .99999) { vec4 q = inv * vec4(vUv*2.-1., z*2.-1., 1.); vec3 p = q.xyz/q.w; float d = length(p - eye); pk = mix(.22, 1., smoothstep(3.2, 8.5, d)); if (viv > .02) { float n = texture2D(nz, (p.xz + p.y*.6)*.0042 + t*vec2(.0016,.0009)).r; c *= mix(vec3(1.), vec3(.60,.70,.86), smoothstep(.50,.64, n) * viv * smoothstep(6., 34., d) * (1. - smoothstep(420., 900., d)) * step(p.y, 60.)); } } }
   if (wet + white > .02) {                           // 깊이에서 면의 방향을 되살려, 위를 보는 면에 눈을 쌓고 평평한 바닥을 적신다
     float z = texture2D(depth, vUv).r; if (z < .99999) { vec4 q = inv * vec4(vUv*2.-1., z*2.-1., 1.); vec3 p = q.xyz/q.w, n = normalize(cross(dFdx(p), dFdy(p))), e = normalize(eye - p); if (dot(n,e) < 0.) n = -n; float far = length(eye-p);
       float inside = step(-67.,p.x)*step(p.x,-25.)*step(-117.,p.z)*step(p.z,-25.)*step(p.y,7.4), open = (1.-inside) * step(-1.45, p.y); float g = texture2D(nz, p.xz*.09).r, l = dot(c, vec3(.3,.5,.2));
       float sn = smoothstep(.30, .74, n.y + (g-.5)*.35 + white*.18) * open * white * smoothstep(.0,.35, white*1.2 - g*.4); c = mix(c, vec3(.86,.92,1.) * clamp(l*1.6 + .42, .40, 1.5), sn*.94);
       float flatK = smoothstep(.93,.985,n.y) * open * (1.-smoothstep(.5,1.,p.y)) * (1.-smoothstep(70.,140.,far)), pud = smoothstep(.46,.60, texture2D(nz, p.xz*.031).g), w = wet*flatK; vec2 rp = (texture2D(nz, p.xz*.9 + t*.35).rg - .5) * .10; vec3 r = reflect(-e, normalize(vec3(rp.x*(1.-pud*.5), 1., rp.y*(1.-pud*.5)))); float fr = .05 + .95*pow(1.-max(dot(e, vec3(0.,1.,0.)),0.), 4.);
-      c = mix(c, c*.60, w*(.6+.4*pud)); c += airColor(r, air) * fr * w * mix(.30, .95, pud); } }`+' if (!(dot(f,vec4(1.)) >= 0. && dot(f,vec4(1.)) < 3000.)) f = vec4(0.,0.,0.,1.); gl_FragColor = vec4(min(c,60.)*f.a + min(f.rgb,60.), 1.); }' });
+      c = mix(c, c*.60, w*(.6+.4*pud)); c += airColor(r, air) * fr * w * mix(.30, .95, pud); } }`+' if (!(dot(f,vec4(1.)) >= 0. && dot(f,vec4(1.)) < 3000.)) f = vec4(0.,0.,0.,1.); gl_FragColor = vec4(min(c,60.)*f.a + min(f.rgb,60.), pk); }' });
     this.q = new FullScreenQuad(this.m); this.needsSwap = true;
   }
   setSize(w, h) { this.rt.setSize(Math.ceil(w * this.k), Math.ceil(h * this.k)); }
@@ -95,10 +96,10 @@ void main(){
 
 /* ---------- 붓질: 네 방향 조각 가운데 가장 고른 쪽의 색으로 칠한다(구와하라 필터) ---------- */
 const Paint = { defines: { R: 3 }, uniforms: { tDiffuse: { value: null }, px: { value: new THREE.Vector2(1, 1) }, amt: { value: 1 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy,0.,1.); }', fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 px; uniform float amt; varying vec2 vUv;
-void main(){ vec3 c0 = min(texture2D(tDiffuse, vUv).rgb, 8.); if (amt < .02) { gl_FragColor = vec4(c0,1.); return; }
+void main(){ vec4 s0 = texture2D(tDiffuse, vUv); vec3 c0 = min(s0.rgb, 8.); float k0 = amt * clamp(s0.a, 0., 1.); if (k0 < .02) { gl_FragColor = vec4(c0,1.); return; }
   vec2 q = vUv/px/46.; float an = sin(q.x*1.7 + 2.*sin(q.y*1.1))*1.1 + cos(q.y*1.9 + sin(q.x*.9)*1.6)*.9; mat2 m = mat2(cos(an),-sin(an),sin(an),cos(an)); vec3 best = c0; float bv = 1e9; float n = float((R+1)*(R+1));
   for (int k=0;k<4;k++) { vec2 s = vec2(k==0||k==2 ? 1. : -1., k<2 ? 1. : -1.); vec3 a = vec3(0.), b = vec3(0.); for (int i=0;i<=R;i++) for (int j=0;j<=R;j++) { vec3 t = min(texture2D(tDiffuse, vUv + m*(vec2(float(i)*1.35,float(j)*.85)*s)*px).rgb, 8.); t = t/(1.+t); a += t; b += t*t; } a /= n; b = abs(b/n - a*a); float v = b.r+b.g+b.b; if (v < bv) { bv = v; best = a/(1.-min(a,.92)); } }
-  gl_FragColor = vec4(mix(c0, best, amt), 1.); }` };
+  gl_FragColor = vec4(mix(c0, best, k0), 1.); }` };
 
 /* ---------- 화면 ---------- */
 export class Stage {
@@ -129,7 +130,7 @@ export class Stage {
     this.grade = new ShaderPass(Grade);
     if (keep) for (const k in keep) if (k !== 'tDiffuse') this.grade.uniforms[k].value = keep[k].value;
     this.u = this.grade.uniforms;
-    this.paint = new ShaderPass(Paint); this.paint.material.defines.R = lv > 1 ? 3 : 2; this.paint.enabled = lv > 0; this.passes.push(this.bloom, this.paint, this.grade); this.passes.forEach(p => this.comp.addPass(p));
+    this.paint = new ShaderPass(Paint); this.paint.material.defines.R = lv > 1 ? 3 : 2; this.paint.enabled = lv > 0; this.passes.push(this.paint, this.bloom, this.grade); this.passes.forEach(p => this.comp.addPass(p));
     this.size();
   }
   use(scene, glow) { this.glow = glow || this.glow; this.fogP.glow = this.glow; this.scene = scene; this.rp.scene = scene; }
@@ -166,11 +167,12 @@ export class Stage {
 
 /* 움직이지 않는 물체를 재질과 구역(64m)별로 합쳐 그리는 횟수를 줄인다 */
 export function fuse(scene) {
-  const by = new Map(), kill = [], tv = new THREE.Vector3(); scene.updateMatrixWorld(true);
+  const small = [], by = new Map(), kill = [], tv = new THREE.Vector3(); scene.updateMatrixWorld(true);
   const ok = o => o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !o.userData.dyn && o.frustumCulled && !o.renderOrder && o.geometry.attributes.position.count < 6000 && o.geometry.attributes.normal && o.geometry.attributes.uv && !o.geometry.attributes.gw && !o.geometry.attributes.color && !o.geometry.isInstancedBufferGeometry;
   const take = o => { const G = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, W = o.matrixWorld, nm = new THREE.Matrix3().getNormalMatrix(W), fl = W.determinant() < 0, A = G.attributes, L = Array.isArray(o.material) ? G.groups.map(g => [o.material[g.materialIndex], g.start, g.count]) : [[o.material, 0, A.position.count]]; for (const [m, s, n] of L) { if (!n) continue; tv.setFromMatrixPosition(W); const k = [m.uuid, Math.floor(tv.x / 64), Math.floor(tv.z / 64), o.castShadow, o.receiveShadow].join(); if (!by.has(k)) by.set(k, { m, p: [], n: [], u: [], c: o.castShadow, r: o.receiveShadow }); const b = by.get(k); for (let i = 0; i < n; i++) { const j = s + (fl ? i - i % 3 + [0, 2, 1][i % 3] : i); tv.fromBufferAttribute(A.position, j).applyMatrix4(W); b.p.push(tv.x, tv.y, tv.z); tv.fromBufferAttribute(A.normal, j).applyMatrix3(nm).normalize(); b.n.push(tv.x, tv.y, tv.z); b.u.push(A.uv.getX(j), A.uv.getY(j)); } } };
   for (const c of [...scene.children]) { if (c.userData.dyn) continue; if (c.isGroup) { if (!c.userData.still) continue; const l = []; let all = true; c.traverse(o => { if (o.isMesh) ok(o) && !o.material.transparent ? l.push(o) : all = false; }); l.forEach(take); if (all) kill.push(c); else l.forEach(o => kill.push(o)); } else if (ok(c) && ![].concat(c.material).some(m => m.transparent)) { take(c); kill.push(c); } }
-  kill.forEach(o => o.removeFromParent()); for (const b of by.values()) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2)); const o = new THREE.Mesh(g, b.m); o.castShadow = b.c; o.receiveShadow = b.r; scene.add(o); }
+  kill.forEach(o => o.removeFromParent()); for (const b of by.values()) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2)); const o = new THREE.Mesh(g, b.m); o.castShadow = b.c; o.receiveShadow = b.r; g.computeBoundingBox(); g.computeBoundingSphere(); const q = g.boundingBox; if (q.max.y - Math.max(q.min.y, -3) < 9 && Math.max(q.max.x - q.min.x, q.max.z - q.min.z) < 110) small.push(o); scene.add(o); }
+  return small;
 }
 
 /* ---------- 불러오기 ---------- */
@@ -181,7 +183,12 @@ export function tex(name, srgb, rep = 1) {
   const t = texL.load(file(name)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.anisotropy = 8;
   if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t;
 }
+/* 손으로 칠한 땅: 흙과 마당 돌 */
+const hand = {}; export const ground = k => hand[k] ||= (() => { let s = k === 'dirt' ? 71 : 29; const q = () => (s = s * 16807 % 2147483647) / 2147483647, t = canvasTex(1024, 1024, (c, w, h) => { const wrap = (x, y, r, g) => { for (const a of [-w, 0, w]) for (const b of [-h, 0, h]) if (x + a > -r && x + a < w + r && y + b > -r && y + b < h + r) g(x + a, y + b); };
+  if (k === 'dirt') { c.fillStyle = '#d0aa7c'; c.fillRect(0, 0, w, h); for (let i = 0; i < 120; i++) { const x = q() * w, y = q() * h, r = 50 + q() * 150, l = q() < .5; wrap(x, y, r, (X, Y) => { const g = c.createRadialGradient(X, Y, 0, X, Y, r); g.addColorStop(0, l ? 'rgba(236,204,156,.42)' : 'rgba(168,124,88,.30)'); g.addColorStop(1, 'rgba(205,168,122,0)'); c.fillStyle = g; c.fillRect(X - r, Y - r, r * 2, r * 2); }); } for (let i = 0; i < 420; i++) { const x = q() * w, y = q() * h, r = 2 + q() * 5, a = q() * 3; c.fillStyle = 'rgba(120,86,62,.45)'; c.beginPath(); c.ellipse(x + 1, y + 2, r * 1.4, r, a, 0, 7); c.fill(); c.fillStyle = ['#e6cda4', '#c79c6e', '#efdcb8'][i % 3]; c.beginPath(); c.ellipse(x, y, r * 1.35, r * .9, a, 0, 7); c.fill(); } }
+  else { c.fillStyle = '#a99a86'; c.fillRect(0, 0, w, h); const N = 8, S = w / N; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) for (const [a, b, u, v] of (i + j) % 2 ? [[0, 0, 1, .5], [0, .5, 1, .5]] : [[0, 0, .5, 1], [.5, 0, .5, 1]]) { const l = 72 + q() * 13; c.fillStyle = `hsl(${26 + q() * 14} ${24 + q() * 12}% ${l}%)`; c.beginPath(); c.roundRect((i + a) * S + 3, (j + b) * S + 3, u * S - 6, v * S - 6, 8); c.fill(); c.fillStyle = 'rgba(255,255,255,.16)'; c.fillRect((i + a) * S + 8, (j + b) * S + 6, u * S - 16, 6); } } }); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; })();
 export function pbr(n, opt = {}, rep = 1) {
+  if (n === 'dirt' || n === 'plaza') return new THREE.MeshStandardMaterial({ map: ground(n), roughness: 1, ...opt });
   const arm = tex(n + '_r.jpg', false, rep);
   return new THREE.MeshStandardMaterial({ map: tex(n + '_d.jpg', true, rep), normalMap: tex(n + '_n.jpg', false, rep), roughnessMap: arm, metalnessMap: arm, metalness: 1, roughness: 1, ...opt });
 }
@@ -239,6 +246,8 @@ export class Pipes {
     m.castShadow = m.receiveShadow = shadow; m.computeBoundingSphere(); return m;
   }
 }
+export const cells = (l, S) => { const m = new Map(); for (const b of l) { const k = Math.floor(b[0] / S) + ',' + Math.floor(b[2] / S); m.has(k) ? m.get(k).push(b) : m.set(k, [b]); } return [...m.values()]; };
+export const spread = (geo, mat, list, shadow, S = 90) => { const g = new THREE.Group(); for (const l of cells(list, S)) g.add(boxes(geo, mat, l, shadow)); return g; };
 export function boxes(geo, mat, list, shadow = true) { // list: [x,y,z,sx,sy,sz,ry]
   const m = new THREE.InstancedMesh(geo, mat, list.length), o = new THREE.Object3D();
   list.forEach((b, i) => { o.position.set(b[0], b[1], b[2]); o.scale.set(b[3], b[4], b[5]); o.rotation.set(0, b[6] || 0, 0); o.updateMatrix(); m.setMatrixAt(i, o.matrix); });

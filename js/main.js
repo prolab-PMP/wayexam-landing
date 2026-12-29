@@ -12,15 +12,14 @@ import { makeWeather, SKIES } from './weather.js';
 import { THEORY, PAIRS } from './theory.js';
 import { makeSchool } from './school.js';
 import { makeGems } from './gems.js';
-import { PETS } from './pets.js';
 
 self.createImageBitmap = undefined;                  // 모델 안의 그림을 <img>로 읽게 한다
 const $ = s => document.querySelector(s), { clamp } = THREE.MathUtils, V = (x, y, z) => new THREE.Vector3(x, y, z), BY = Object.fromEntries(POOL.flat().map(q => [q.id, q]));
 const EXAMS = { con: { subs: [0, 1, 2, 3, 4], title: '건설안전기사' }, mep: { subs: [5], title: '건축설비기사' } };
 
 /* ---------- 저장 ---------- */
-let save = { v: 3, seen: {}, learn: {}, run: {}, gold: 5, bonus: 0, day: { d: '', used: 0 }, walk: 0, paid: 0, plan: 'free', own: {}, look: { char: 3, cloth: -1, pet: 'som' }, wx: 'clear', ride: true, info: false, best: 0, fp: false, study: true, auto: true, pass: false };
-try { const o = JSON.parse(localStorage.getItem('gwarak') || '{}'); if (o.v !== 3) { delete o.run; delete o.look; delete o.ride; if (!SKIES[o.wx]) delete o.wx; o.v = 3; } save = { ...save, ...o, look: { ...save.look, ...o.look }, day: { ...save.day, ...o.day } }; } catch {}
+let save = { v: 4, seen: {}, learn: {}, run: {}, gold: 5, bonus: 0, day: { d: '', used: 0 }, walk: 0, paid: 0, plan: 'free', own: {}, look: { char: 0, cloth: -1 }, wx: 'clear', ride: true, info: false, best: 0, fp: false, study: true, auto: true, pass: false };
+try { const o = JSON.parse(localStorage.getItem('gwarak') || '{}'); if (o.v !== 4) { if (o.v !== 3) { delete o.run; delete o.ride; } delete o.look; if (!SKIES[o.wx]) delete o.wx; o.v = 4; } save = { ...save, ...o, look: { ...save.look, ...o.look }, day: { ...save.day, ...o.day } }; } catch {}
 const keep = () => { try { localStorage.setItem('gwarak', JSON.stringify(save)); } catch {} };
 const today = () => { const d = new Date(), k = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; if (save.day.d !== k) { save.day = { d: k, used: 0 }; keep(); } return save.day; };
 const tickets = () => Math.max(0, PLANS[save.plan].daily - today().used) + save.bonus, spend = () => { const d = today(); if (d.used < PLANS[save.plan].daily) d.used++; else save.bonus = Math.max(0, save.bonus - 1); };
@@ -38,7 +37,7 @@ ST.use(W.scene, W.glow); ST.bloom.strength = .16; ST.u.expo.value = .78; ST.u.ra
 /* ---------- 시간 ---------- */
 let sel = 'con', run = null, home = true, ready = false, T0 = 0, tweens = [];
 const tween = (d, fn) => new Promise(res => tweens.push({ t: 0, d, fn, res })), wait = s => tween(s, () => {});
-W.extra = (dt, t, raw) => { L.step(dt, t, raw); W.stage.step(dt, t); W.level = ST.level; WX.step(raw, ST.cam); L.snowy = WX.c.white; S0.step(dt, t, P); GEM.step(dt, t, W.mode === 'over' ? V(1e4, 0, 0) : P, gemState); };
+W.extra = (dt, t, raw) => { L.step(dt, t, raw); W.stage.step(dt, t); W.level = ST.level; W.farCull(ST.cam); WX.step(raw, ST.cam); L.snowy = WX.c.white; S0.step(dt, t, P); GEM.step(dt, t, W.mode === 'over' ? V(1e4, 0, 0) : P, gemState); };
 function advance(dt) { T0 += dt; for (const w of [...tweens]) { w.t += dt; const k = Math.min(1, w.t / w.d); w.fn(k * k * (3 - 2 * k)); if (k >= 1) { tweens.splice(tweens.indexOf(w), 1); w.res(); } } keys(); if (!home) { around(dt); stroll(dt); } W.step(dt, ST.cam, T0, ST.fov, dt); panel(dt); talk(dt); }
 function frame() { const raw = Math.min(clock.getDelta(), .5); advance(Math.min(raw, .05)); ST.draw(Math.min(raw, .05)); if (ready) ST.tune(raw); }
 
@@ -142,7 +141,7 @@ function panel(dt) {
 }
 /* 사람들의 말: 머리 위에 작은 말풍선 */
 const says = [], sayE = [...document.querySelectorAll('.say')]; L.say3 = (at, s, t) => { while (says.length > 1) says.shift(); says.push({ at, s, t }); };
-function talk(dt) { for (let i = says.length - 1; i >= 0; i--) if ((says[i].t -= dt) < 0) says.splice(i, 1); sayE.forEach((e, i) => { const s = says[i], ok = s && !home && !sheet && !act?.open; if (ok) { pv.copy(s.at()).project(ST.cam); if (e.textContent !== s.s) e.textContent = s.s; e.style.transform = `translate(${clamp((pv.x * .5 + .5) * innerWidth, 80, innerWidth - 80).toFixed(1)}px,${clamp((-pv.y * .5 + .5) * innerHeight, 130, innerHeight - 60).toFixed(1)}px) translate(-50%,-100%)`; } e.classList.toggle('off', !ok || pv.z > 1); }); }
+function talk(dt) { for (let i = says.length - 1; i >= 0; i--) if ((says[i].t -= dt) < 0) says.splice(i, 1); sayE.forEach((e, i) => { const s = says[i], ok = s && !home && !sheet && !act?.open; if (ok) { pv.copy(s.at()).project(ST.cam); if (e.textContent !== s.s) e.textContent = s.s; e.style.transform = `translate(${clamp((pv.x * .5 + .5) * innerWidth, e.offsetWidth / 2 + 10, innerWidth - e.offsetWidth / 2 - 10).toFixed(1)}px,${clamp((-pv.y * .5 + .5) * innerHeight, 130, innerHeight - 60).toFixed(1)}px) translate(-50%,-100%)`; } e.classList.toggle('off', !ok || pv.z > 1); }); }
 
 /* ---------- 배움터: 수업과 교실 문제 ---------- */
 let les = null; const seatMe = (x, y, z, f) => { const c = W.me.cast[W.me.i]; W.pos.set(x, y + (c.sitY || 0), z); P.copy(W.pos); P.y0 = y; W.face = f; W.me.root.rotation.y = f; W.me.tilt.position.y = 0; W.me.tilt.rotation.y = 0; W.me.play('sit'); };
@@ -201,7 +200,7 @@ function answer(k) {
 const resume = () => { cur = null; if (act.cls) { if (les.i >= les.l.length - 1) return endClass(); show(null); return nextTopic(); } close(); leave(); };
 $('#later').onclick = () => { if (act.cls) { cur = null; endClass(); } else resume(); }; $('#next').onclick = () => { if (cur?.k === undefined) return; const s = cur.q.s; resume(); if (EXAMS[sel].subs.every(x => !left(x).length)) return finish(); if (!left(s).length) toast(`${s < 5 ? s + 1 + '과목을 ' : ''}다 풀었습니다. ${score(s)}점`); };
 function finish() {
-  const S = EXAMS[sel].subs, avg = Math.round(S.reduce((a, s) => a + score(s), 0) / S.length), low = S.filter(s => score(s) < CUT), win = !low.length && avg >= AVG, r = run; if (win && sel === 'con') save.pass = true; delete save.run[sel]; keep(); W.free = false; W.mode = 'win'; W.fp = false; W.me.play(win ? 'cheer' : 'idle', .3); if (win) sound.win(); L.woof();
+  const S = EXAMS[sel].subs, avg = Math.round(S.reduce((a, s) => a + score(s), 0) / S.length), low = S.filter(s => score(s) < CUT), win = !low.length && avg >= AVG, r = run; if (win && sel === 'con') save.pass = true; delete save.run[sel]; keep(); W.free = false; W.mode = 'win'; W.fp = false; W.me.play(win ? 'cheer' : 'idle', .3); if (win) sound.win();
   const miss = S.flatMap(s => r.qs[s].filter(id => !r.ans[id]).map(id => BY[id])), w = {}; miss.forEach(q => { w[label(q.k)] = (w[label(q.k)] || 0) + 1; });
   $('#res h2').textContent = win ? `합격, 평균 ${avg}점` : low.length && sel === 'con' ? `과락, 평균 ${avg}점` : `불합격, 평균 ${avg}점`; $('#res>p').textContent = (win ? '모든 과목이 합격선을 넘었습니다.' : low.length ? `${low.map(s => NAMES[s]).join(', ')}이(가) ${CUT}점에 못 미쳤습니다. 공부모드로 한 바퀴 더 걸어 보세요.` : `평균 ${AVG}점에 조금 모자랍니다.`) + (r.vs !== undefined ? ` 도전장 상대는 ${r.vs}점, ${avg > r.vs ? '이겼습니다.' : avg === r.vs ? '비겼습니다.' : '졌습니다.'}` : '');
   $('#bars').innerHTML = S.map(s => `<div class="${score(s) < CUT ? 'bad' : ''}"><span>${NAMES[s]}</span><s>${score(s)}점</s><u><i style="width:${score(s)}%"></i></u></div>`).join(''); $('#weak').textContent = miss.length ? '약한 주제: ' + Object.entries(w).sort((a, b) => b[1] - a[1]).slice(0, 4).map(x => x[0]).join(', ') : ''; $('#weak').hidden = !miss.length; $('#duelr').hidden = !r.code; if (r.code) $('#duelc').textContent = `${r.code}-${avg}`;
@@ -209,12 +208,12 @@ function finish() {
 }
 
 /* ---------- 꾸미기 ---------- */
-const CLOTH = ['#3f9f86', '#e8604a', '#f2b81c', '#3a7bd0', '#8a63c9', '#2b333b'], CHARS = [['다람이', '다람쥐 배낭족'], ['토리', '복숭아빛 토끼'], ['노바', '우주탐험가'], ['하루', '모자 쓴 여행자'], ['나래', '배낭 멘 여행자'], ['안전관리자', '현장 차림']];
-function dress() { const l = save.look, m = W.me; l.char = CHARS[l.char] ? l.char : 0; m.pick(l.char); const c = m.cast[l.char]; c.color(l.cloth < 0 || l.cloth === undefined ? c.base   : CLOTH[l.cloth]); L.setPet(PETS[l.pet]?.name ? l.pet : 'som'); L.wantRide = save.ride; }
+const CLOTH = ['#3f9f86', '#e8604a', '#f2b81c', '#3a7bd0', '#8a63c9', '#2b333b'], CHARS = [['하루', '배낭 여행자'], ['나래', '바다 산책가'], ['가온', '안경 쓴 탐험가'], ['솔', '분홍 후드'], ['반장님', '주황 조끼'], ['새봄', '현장 새내기']];
+function dress() { const l = save.look, m = W.me; l.char = CHARS[l.char] ? l.char : 0; m.pick(l.char); const c = m.cast[l.char]; c.color(l.cloth < 0 || l.cloth === undefined ? c.base   : CLOTH[l.cloth]); L.wantRide = save.ride; }
 function shop() { const l = save.look, tri = (name, key, a, sel) => `<h3>${name}</h3><div class="tri${a.length === 4 ? ' q4' : ''}">${a.map(([v, t, s]) => `<button data-k="${key}" data-i="${v}" class="${String(sel) === String(v) ? 'on' : ''}">${t}<small>${s}</small></button>`).join('')}</div>`, free = k => k === 'som' || k === 'kong' || save.own[k];
-  $('#shopb').innerHTML = tri('캐릭터', 'char', CHARS.map((c, i) => [i, ...c]), l.char) + (l.char < 3 ? `<h3>옷 색<small>바꾸기 금 ${SHOP.color}</small></h3><div class="sw">${CLOTH.map((c, i) => `<button data-k="cloth" data-i="${i}" class="${l.cloth === i ? 'on' : ''}" style="--c:${c}" aria-label="옷 색 ${i + 1}번"></button>`).join('')}</div>` : '') + tri('반려동물', 'pet', Object.entries(PETS).filter(([, p]) => p.name).map(([k, p]) => [k, p.name, free(k) ? p.note : `금 ${SHOP.helper}`]), l.pet); }
+  $('#shopb').innerHTML = tri('캐릭터', 'char', CHARS.map((c, i) => [i, ...c]), l.char) + `<h3>옷 색<small>바꾸기 금 ${SHOP.color}</small></h3><div class="sw">${CLOTH.map((c, i) => `<button data-k="cloth" data-i="${i}" class="${l.cloth === i ? 'on' : ''}" style="--c:${c}" aria-label="옷 색 ${i + 1}번"></button>`).join('')}</div>`;  }
 $('#shopb').onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k, v = b.dataset.i, pay = c => { if (save.gold < c) { toast(`금이 ${c - save.gold} 부족합니다. 시험모드에서 맞히면 생깁니다`); return false; } save.gold -= c; sound.good(); return true; };
-  if (k === 'char') save.look.char = +v; else if (k === 'pet') { if (v !== 'som' && v !== 'kong' && !save.own[v]) { if (!pay(SHOP.helper)) return; save.own[v] = 1; } save.look.pet = v; } else { if (save.look.cloth === +v) return; if (!pay(SHOP.color)) return; save.look.cloth = +v; } keep(); dress(); W.me.play('cheer', .2); clearTimeout(shop.t); shop.t = setTimeout(() => { if (W.mode === 'win') W.me.play('idle', .3); }, 1500); const t = $('#shop').scrollTop; shop(); $('#shop').scrollTop = t; };
+  if (k === 'char') save.look.char = +v; else { if (save.look.cloth === +v) return; if (!pay(SHOP.color)) return; save.look.cloth = +v; } keep(); dress(); W.me.play('cheer', .2); clearTimeout(shop.t); shop.t = setTimeout(() => { if (W.mode === 'win') W.me.play('idle', .3); }, 1500); const t = $('#shop').scrollTop; shop(); $('#shop').scrollTop = t; };
 
 /* ---------- 날씨와 보드 ---------- */
 const wxl = () => { $('#wx').textContent = WX.auto ? '날씨 자동' : SKIES[WX.id].name; $('#wxp').innerHTML = [...Object.entries(SKIES).map(([k, o]) => [k, o.name]), ['auto', '자동 변화']].map(([k, n]) => `<button data-w="${k}" class="${(WX.auto ? 'auto' : WX.id) === k ? 'on' : ''}">${n}</button>`).join(''); };

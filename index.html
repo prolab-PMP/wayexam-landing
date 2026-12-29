@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>과락도 락(樂)</title>
-<meta name="claude:search" content="강아지와 마을을 산책하며 건설안전기사 필기를 공부하는 3D 웹게임. 공사장에 들어가면 히빙, 비계, 사다리 같은 장면이 눈앞에서 움직이고 입체 안내판이 설명한다. 20회차 기출 통계로 자주 나온 주제를 더 자주 보여 준다. 공부모드, 4지선다 시험모드, 자동 산책.">
+<meta name="claude:search" content="섬 마을을 산책하며 건설안전기사 필기를 공부하는 3D 웹게임. 공사장에 들어가면 히빙, 비계, 사다리 같은 장면이 눈앞에서 움직이고 입체 안내판이 설명한다. 20회차 기출 통계로 자주 나온 주제를 더 자주 보여 준다. 공부모드, 4지선다 시험모드, 자동 산책.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
 <style>
@@ -37,7 +37,7 @@ p{margin:0}button{font:inherit;color:inherit;border:0;background:none;cursor:poi
 .sheet.out{transform:translateY(24px);opacity:0;pointer-events:none;visibility:hidden;transition:transform .2s,opacity .2s,visibility 0s .2s}
 #mapc h2,#shop h2,#quo h2,#duel h2{font-size:26px}#mapc p{color:var(--sub);font-size:15px}
 @media(min-width:900px){.sheet{left:auto;right:24px;bottom:24px;width:430px;max-height:calc(100vh - 48px)}}
-.tri{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px}.tri button{border:1.5px solid var(--line);font-weight:700;font-size:15px;line-height:1.25;min-height:56px;padding:6px;word-break:keep-all}.tri button.on{border-color:var(--vest);background:#d8f23a2e}.tri.q4{grid-template-columns:repeat(4,minmax(0,1fr))}.tri small{display:block;font-weight:500;font-size:14px;color:var(--sub)}
+.tri{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px}.tri button{border:1.5px solid var(--line);font-weight:700;font-size:15px;line-height:1.25;min-height:56px;padding:6px;word-break:keep-all}.tri button.on{border-color:var(--vest);background:#d8f23a2e}#shopb .tri{grid-template-columns:repeat(3,minmax(0,1fr))}.tri.q4{grid-template-columns:repeat(4,minmax(0,1fr))}.tri small{display:block;font-weight:500;font-size:14px;color:var(--sub)}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.two>:only-child,.two>[hidden]~:last-child:nth-child(2){grid-column:1/-1}
 #zones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}#zones button{border:1.5px solid var(--line);min-height:46px;font-size:14px;line-height:1.25;font-weight:500;padding:4px 6px}#zones h3{grid-column:1/-1;font-size:14px;margin:0;color:var(--sub);font-weight:500}.four{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:7px}.four button{padding:0 4px;font-size:14px;line-height:1.2;min-height:46px}
 /* 장면 위에 뜨는 유리 말풍선 */
@@ -61,7 +61,7 @@ p{margin:0}button{font:inherit;color:inherit;border:0;background:none;cursor:poi
 #hz{overflow:hidden;text-overflow:ellipsis}#near svg{width:18px;height:18px;fill:var(--vest)}
 #joy{position:fixed;z-index:2;left:22px;bottom:calc(26px + var(--b));width:118px;height:118px;border-radius:50%;border:2px solid #ffffff99;background:#10293a40;pointer-events:none}#joy i{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px;border-radius:50%;background:#ffffffe0}
 #acts{position:fixed;z-index:3;right:16px;bottom:calc(30px + var(--b));display:grid;gap:8px}#acts button{background:#10293a8c;border:1px solid #ffffff66;font-weight:700;font-size:14px;padding:0 14px;min-height:46px;min-width:108px;box-shadow:0 4px 14px #0a1c2a55}#acts button.on{background:var(--vest);color:#171c22;border-color:var(--vest)}
-#toast{position:fixed;z-index:3;left:50%;bottom:calc(168px + var(--b));width:max-content;transform:translateX(-50%);max-width:calc(100vw - 32px);text-align:center;font-size:15px;font-weight:700;background:#10293ae0;border-radius:18px;padding:8px 16px;opacity:0;transition:opacity .35s;pointer-events:none}#toast.on{opacity:1}
+#toast{position:fixed;z-index:3;left:50%;bottom:calc(250px + var(--b));width:max-content;transform:translateX(-50%);max-width:calc(100vw - 32px);text-align:center;font-size:15px;font-weight:700;background:#10293ae0;border-radius:18px;padding:8px 16px;opacity:0;transition:opacity .35s;pointer-events:none}#toast.on{opacity:1}
 #tag{display:flex;justify-content:space-between;align-items:center;color:var(--sub);font-size:14px;margin:-6px 0 -8px}#tag button{min-height:44px;padding:0 0 0 14px;font-size:14px;text-decoration:underline;text-underline-offset:3px}
 #opts{display:grid;gap:6px}#opts button{background:#ffffff1a;display:grid;grid-template-columns:28px minmax(0,1fr);align-items:center;gap:8px;text-align:left;padding:5px 10px 5px 6px;border:1px solid #ffffff4d;min-height:46px;font-size:14.5px;line-height:1.35;word-break:keep-all}
 #opts button:active{background:#d8f23a33}#opts.pair{grid-template-columns:repeat(2,minmax(0,1fr))}#opts.pair.lock{grid-template-columns:none}

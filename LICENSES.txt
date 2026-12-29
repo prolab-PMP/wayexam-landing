@@ -1,6 +1,6 @@
 Third-party assets used in this page
 
-Worker character and motions: Microsoft Rocketbox Avatar Library
+Character motions and skeleton layout: Microsoft Rocketbox Avatar Library
 https://github.com/microsoft/Microsoft-Rocketbox
 MIT License
 
@@ -28,8 +28,7 @@ Surface textures, sky and site props: Poly Haven (https://polyhaven.com), CC0
 
 three.js (https://threejs.org), MIT License, Copyright (c) 2010-2025 three.js authors
 
-[2026-12-29 마을 추가]
-- 이웃과 아이 모델 4종(p_w, p_m, p_g, p_b): Microsoft Rocketbox Avatar Library, MIT License. 머리색 텍스처를 고쳤다.
-- 벤치, 가로등, 관목(bench, lamp, shrub), 바닥과 나무껍질 질감(walk, road, plaza, path, bark), 하늘(kloofendal_48d_partly_cloudy_puresky): Poly Haven, CC0. 크기와 면 수를 줄였다.
-- 지나가는 이웃 모델 9종(c1~c9): Microsoft Rocketbox Avatar Library, MIT License. 다각형 수와 텍스처 크기를 줄였다.
-- 다람이, 토리, 하늘의 구름, 꽃과 풀, 바다와 절벽, 건물 그래픽은 이 게임을 위해 코드로 새로 만들었다.
+[직접 만든 것]
+- 사람 모델 14종, 얼굴 그림, 집과 상가, 항구와 배, 길가 소품, 땅과 도로 그림, 구름, 꽃과 풀, 바다와 절벽은 이 게임을 위해 새로 만들었다.
+- 사람의 걷기, 앉기 같은 동작(moves.glb)과 관절 이름은 Microsoft Rocketbox(MIT)를 쓴다. 보드 타는 자세는 직접 만들었다.
+- 콘크리트, 벽돌, 나무, 바위 같은 질감과 하늘 빛(sky): Poly Haven, CC0. 크기를 줄였다.
