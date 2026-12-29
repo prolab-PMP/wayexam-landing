@@ -6,7 +6,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 
-export const SUN = new THREE.Vector3(.5, .1, -.86).normalize();   // 보이는 해의 방향
+export const SUN = new THREE.Vector3(.46, .72, -.52).normalize();   // 보이는 해의 방향
 export const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const f = n => n.toFixed(4);
 
@@ -14,7 +14,7 @@ const f = n => n.toFixed(4);
 const FOG_COLOR = `
 vec3 airColor(vec3 dir, vec3 base){
   float s = max(dot(dir, vec3(${f(SUN.x)},${f(SUN.y)},${f(SUN.z)})), 0.);
-  return base * (1. + .25*s) + vec3(.95,.46,.18) * (.28*pow(s,5.) + .55*pow(s,40.));
+  return base * (1. + .22*s) + vec3(.9,.72,.5) * (.10*pow(s,6.));
 }`;
 
 /* 볼류메트릭 안개: 깊이를 읽어 광선을 따라 안개를 쌓는다. 걷힌 자리는 mask가 뚫어 준다. */
@@ -23,31 +23,12 @@ class FogPass extends Pass {
   constructor(cam, U, steps, scale) {
     super(); this.cam = cam; this.U = U; this.k = scale; this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
     const vs = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy,1.,1.); }';
-    this.m = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, defines: { STEPS: steps },
+    this.m = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, 
       uniforms: { ...U, inv: { value: new THREE.Matrix4() }, eye: { value: new THREE.Vector3() } }, vertexShader: vs,
-      fragmentShader: `uniform sampler2D depth, noise, mask; uniform mat4 inv; uniform vec3 eye, me, air; uniform float t, thick, sea, lid; varying vec2 vUv; ${FOG_COLOR}
-vec2 hop(float i){ return fract(sin(vec2(i*12.989, i*78.233)) * 43758.5453); }
-float bulk(vec2 p, float y){ float i = floor(y), f = y - i; f = f*f*(3.-2.*f); return mix(texture2D(noise, p + hop(i)).r, texture2D(noise, p + hop(i+1.)).r, f); }
-float r1(vec2 p){ return fract(52.9829189*fract(dot(p, vec2(.06711056,.00583715)))); }
-void main(){
-  float z = texture2D(depth, vUv).r; vec4 q = inv * vec4(vUv*2.-1., z*2.-1., 1.); vec3 p = q.xyz/q.w, v = p - eye; float len = length(v); vec3 d = v/len;
-  float end = z > .99999 ? 900. : min(len, 900.), a = 0.; const float TOP = 26., LOW = -70.;
-  if (eye.y > TOP) { if (d.y > -.001) end = 0.; else a = (TOP-eye.y)/d.y; } if (d.y < -.001) end = min(end, (LOW-eye.y)/d.y); else if (d.y > .001) end = min(end, max(0.,(TOP-eye.y)/d.y));
-  float T = 1.; vec3 C = vec3(0.);
-  if (end > a) {
-    float j = r1(gl_FragCoord.xy), L = end - a, pr = a; vec3 base = airColor(d, air);
-    for (int i=0;i<STEPS;i++) {
-      float f = (float(i)+j)/float(STEPS); f = mix(f, f*f, step(eye.y, TOP)); float s = a + L*f; vec3 w = eye + d*s; float ds = s - pr; pr = s;
-      float n = bulk(w.xz*.0105 + vec2(t*.0045, t*.002), w.y*.085 + 9.)*.70 + texture2D(noise, w.xz*.037 - w.y*vec2(.03,.02) - vec2(t*.009,-t*.006)).g*.34;
-      float open = texture2D(mask, w.xz/${SPAN}. + .5).r; open = max(open, 1. - smoothstep(7., 20., length(w - me)));
-      float veil = smoothstep(.38,.74, n + .30 - max(w.y-1.,0.)*lid) * (1.-open) * thick;
-      float cloud = smoothstep(.34,.66, n + (sea - w.y)*.05) * .06;
-      float den = veil + cloud + .00045; float e = exp(-den*ds);
-      float lit = clamp(.30 + (n-.42)*2.1 + (w.y-sea)*.016, .10, 1.2);
-      vec3 c = base*lit*1.05 + vec3(1.,.62,.36)*.20*max(lit-.55,0.)*(1.+2.*pow(max(dot(d,vec3(${f(SUN.x)},${f(SUN.y)},${f(SUN.z)})),0.),6.));
-      C += T*(1.-e)*c; T *= e;
-    }
-  }
+      fragmentShader: `uniform sampler2D depth; uniform mat4 inv; uniform vec3 eye, air; uniform float thick; varying vec2 vUv; ${FOG_COLOR}
+void main(){                                         // 먼 곳이 하늘색으로 옅어지는 공기 원근. 낮은 곳일수록 짙다
+  float z = texture2D(depth, vUv).r; vec4 q = inv * vec4(vUv*2.-1., z*2.-1., 1.); vec3 v = q.xyz/q.w - eye; float len = length(v); vec3 d = v/len; float T = 1.; vec3 C = vec3(0.);
+  if (z < .99999) { float h = .022, y = max(eye.y, 0.), k = d.y*h; float a = exp(-y*h) * (abs(k*len) < .001 ? len : (1.-exp(-k*len))/k); T = exp(-max(a - 14., 0.) * thick); C = airColor(d, air) * (1.-T); }
   gl_FragColor = vec4(clamp(C,0.,60.), clamp(T,0.,1.)); }` });
     this.c = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { a: { value: null }, b: { value: this.rt.texture } }, vertexShader: vs,
       fragmentShader: 'uniform sampler2D a,b; varying vec2 vUv; void main(){ vec4 f = texture2D(b,vUv); vec3 c = texture2D(a,vUv).rgb; if (!(dot(c,vec3(1.)) >= 0. && dot(c,vec3(1.)) < 3000.)) c = vec3(0.); if (!(dot(f,vec4(1.)) >= 0. && dot(f,vec4(1.)) < 3000.)) f = vec4(0.,0.,0.,1.); gl_FragColor = vec4(min(c,60.)*f.a + min(f.rgb,60.), 1.); }' });
@@ -82,7 +63,7 @@ void main(){
     for (int i=0;i<12;i++) { float k = 1. - radial * (float(i)+n)/12.; c += texture2D(tDiffuse, mid + d*k).rgb; }
     c /= 12.;
   } else c = texture2D(tDiffuse, vUv).rgb;
-  float a = ca + .0012;
+  float a = ca + .0005;
   c.r = mix(c.r, texture2D(tDiffuse, vUv + d*a*2.).r, .8); c.b = mix(c.b, texture2D(tDiffuse, vUv - d*a*2.).b, .8);
   if (sun.z > 0.) {
     vec3 g = vec3(0.); vec2 st = (sun.xy - vUv) * .85 / 18.; vec2 p = vUv + st*n; float w = 1.;
@@ -92,12 +73,12 @@ void main(){
   c = aces(c * expo);
   float l = dot(c, vec3(.2126,.7152,.0722));
   c = mix(vec3(l), c, sat);
-  c += vec3(-.012,.0,.02) * (1.-l) + vec3(.022,.008,-.02) * l;
+  c += vec3(-.004,.002,.010) * (1.-l) + vec3(.014,.007,-.012) * l;
   c = mix(c, vec3(l*1.05, l*.10, l*.09), red);
   { float g = dot(c, vec3(.3,.59,.11)); c = mix(c, mix(vec3(g*.72,g*1.02,g*1.2), c, .42) + vec3(0.,.012,.03), chill); }
-  c *= 1. - vig * 0.5 * smoothstep(.35, 1.05, length((vUv-.5)*vec2(1.05,1.)) * 1.35);
+  c *= 1. - vig * 0.26 * smoothstep(.35, 1.05, length((vUv-.5)*vec2(1.05,1.)) * 1.35);
   c = pow(max(c,0.), vec3(1./2.2));
-  c += (rnd(vUv + .37) - .5) * .022;
+  c += (rnd(vUv + .37) - .5) * .010;
   c = mix(c, vec3(1.,.98,.92), white); c *= 1. - black;
   gl_FragColor = vec4(c, 1.);
 }` };
@@ -198,7 +179,7 @@ export const noise = (() => {
 })();
 
 /* ---------- 하늘 ---------- */
-export const SUN_U = .6123;                          // 하늘 사진에서 해가 있는 가로 위치
+export const SUN_U = .594;                          // 하늘 사진에서 해가 있는 가로 위치
 export function sky(fogColor, power = 1) {
   const az = Math.atan2(SUN.z, SUN.x) / (2 * Math.PI) + .5;
   const m = new THREE.ShaderMaterial({
@@ -208,10 +189,10 @@ export function sky(fogColor, power = 1) {
     fragmentShader: `uniform sampler2D map; uniform vec3 base; uniform float power; varying vec3 d; ${FOG_COLOR}
 void main(){ vec3 n = normalize(d); float u = atan(n.z, n.x) / 6.2831853 + .5; u = fract(u - ${f(az)} + ${f(SUN_U)});
   float v = acos(clamp(n.y,-1.,1.)) / 3.14159265 * (2048./1200.);
-  vec3 c = textureGrad(map, vec2(u, 1. - min(v,.995)), vec2(0.), vec2(0.)).rgb; c = c*c*1.3 + c*.35;
+  vec3 c = textureGrad(map, vec2(u, 1. - min(v,.995)), vec2(0.), vec2(0.)).rgb; c = c*c*.85 + c*.62 + vec3(.02,.035,.05);
   float s = max(dot(n, vec3(${f(SUN.x)},${f(SUN.y)},${f(SUN.z)})), 0.);
-  c += vec3(1.,.62,.3) * (pow(s,900.)*22. + pow(s,60.)*.7);
-  c = mix(airColor(n, base), c, smoothstep(-.01, .2, n.y));
+  c += vec3(1.,.93,.8) * (pow(s,1600.)*14. + pow(s,60.)*.25);
+  c = mix(airColor(n, base), c, smoothstep(-.005, .16, n.y));
   gl_FragColor = vec4(c * power, 1.); }`
   });
   const o = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), m); o.frustumCulled = false; o.renderOrder = -10; return o;

@@ -27,3 +27,7 @@ SOFTWARE.
 Surface textures, sky and site props: Poly Haven (https://polyhaven.com), CC0
 
 three.js (https://threejs.org), MIT License, Copyright (c) 2010-2025 three.js authors
+
+[2026-12-29 마을 추가]
+- 이웃과 아이 모델 4종(p_w, p_m, p_g, p_b): Microsoft Rocketbox Avatar Library, MIT License. 머리색 텍스처를 고쳤다.
+- 벤치, 가로등, 관목(bench, lamp, shrub), 바닥과 나무껍질 질감(walk, road, plaza, path, bark), 하늘(kloofendal_48d_partly_cloudy_puresky): Poly Haven, CC0. 크기와 면 수를 줄였다.

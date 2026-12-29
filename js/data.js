@@ -1,20 +1,10 @@
-// 건설안전기사 필기 5과목 × 20문항 = 100문항. 문항 추가: { t: 출제 항목, q: 지문, o: [보기 4개], a: 정답 위치(0~3), e: 해설 }
-export const CUT = 40;     // 과목 과락 기준(점)
-export const AVG = 60;     // 전 과목 평균 합격선(점)
-export const MODES = { full: 20, quick: 5 };   // 과목당 문항 수
-
-/* 하루 풀이 한도. 유료 결제를 붙일 때 이 숫자만 바꾸면 된다 */
+// 문항과 규칙. 문항의 k(통계 주제)는 extra.js, 출제 통계는 db.js
+export const CUT = 40, AVG = 60;                     // 과목 과락, 전 과목 평균 합격선(점)
+export const MODES = { full: 20, quick: 5 };         // 과목당 문항 수
 export const PLANS = { free: { name: '무료', daily: 30 }, paid: { name: '유료', daily: 100 } };
-/* 시즌: 새 회차가 나오면 id를 바꾼다. drops에 '과목-문항' 번호를 적으면 그 문항이, 비우면 임의의 8곳이 하늘에서 떨어진다 */
-export const SEASON = { id: '2027-1', name: '2027년 1회 시즌', drops: [] };
-export const SHOP = { color: 3, helper: 8, car: 10, house: 20 };
-export const STORY = {
-  intro: ['여긴 과락도(科落島). 구름 위에 떠 있는 자격의 섬들이야.', '옛날엔 하늘이 맑았는데, 과락대왕이 나타나 사람들의 기억을 안개로 덮어 버렸어. 안전수칙을 잊은 현장에서는 사고가 끊이지 않았지.', '섬에 흩어진 문제를 풀면 그 자리의 안개가 걷혀. 다섯 과목을 다 지나면 시간 조각이 모여서 대왕과 맞설 수 있어.', '떨어질 때마다 아프겠지만, 지나고 보면 과락도 락(樂)이야. 가 볼까?'],
-  clear: ['첫 번째 시간 조각이야! 사고는 우연이 아니라는 걸 이제 알겠지?', '두 번째 조각! 사람과 기계 사이를 볼 줄 알게 됐구나.', '세 번째 조각! 재료의 속마음까지 읽네.', '네 번째 조각! 땅속에서 옥상까지 짓는 법을 되찾았어.', '다섯 번째 조각! 현장을 지키는 법이 돌아왔어.'],
-  boss: ['땅이 울려… 과락대왕이야! 뭔가 던지려고 해!', '걱정 마. 시간 조각이 다 모였으니 시간압축 장치를 켤게. 날아오는 동안 문제를 풀어!'],
-  win: ['해냈어! 안개가 다 걷혔어!', '저 구름 위에 보여? 천상계야. 기술사들이 사는 곳이래. 언젠가 올라가 보자.'],
-  sky: ['여기가 천상계야. 기술사 시험은 고르는 게 아니라 직접 쓰는 거라서, 답안에 꼭 들어갈 핵심어를 찾아야 해.']
-};
+export const SHOP = { color: 3, helper: 8 };
+/* 과목마다 같이 쓸 수 있는 기사: 안전 문항은 여러 종목에 겹친다 */
+export const SHARED = [['건설안전기사', '산업안전기사'], ['건설안전기사', '산업안전기사'], ['건설안전기사', '건축기사'], ['건설안전기사', '건축기사'], ['건설안전기사', '산업안전기사']];
 
 export const SUBJECTS = [
   { name: '산업재해 예방 및 안전보건교육', qs: [
@@ -330,25 +320,3 @@ export const SUBJECTS = [
 ];
 
 // 지도 구역. [i, j]는 7칸 꽃 모양 타일 묶음의 격자 좌표, kind는 상징 건물
-export const REGIONS = [
-  { id: 'const-safety', name: '건설안전', at: [0, 0], kind: 'site', open: true },
-  { id: 'ind-safety', name: '산업안전', at: [1, 0], kind: 'factory' },
-  { id: 'civil', name: '토목', at: [0, 1], kind: 'bridge' },
-  { id: 'arch', name: '건축', at: [-1, 1], kind: 'tower' },
-  { id: 'hygiene', name: '산업위생관리', at: [-1, 0], kind: 'tank' },
-  { id: 'ergonomics', name: '인간공학', at: [0, -1], kind: 'tower' },
-  { id: 'concrete', name: '콘크리트', at: [1, -1], kind: 'silo' },
-  { id: 'elec', name: '전기', at: [2, 0], kind: 'pylon' },
-  { id: 'fire-e', name: '소방설비(전기)', at: [1, 1], kind: 'pylon' },
-  { id: 'welding', name: '용접', at: [0, 2], kind: 'factory' },
-  { id: 'mep', name: '건축설비', at: [0, 0], kind: 'plant', mep: true },
-  { id: 'mech', name: '일반기계', at: [-1, 2], kind: 'factory' },
-  { id: 'fire-m', name: '소방설비(기계)', at: [-2, 2], kind: 'tank' },
-  { id: 'gas', name: '가스', at: [-2, 1], kind: 'tank' },
-  { id: 'chem', name: '화공', at: [-2, 0], kind: 'silo' },
-  { id: 'air', name: '대기환경', at: [-1, -1], kind: 'wind' },
-  { id: 'water', name: '수질환경', at: [0, -2], kind: 'tank' },
-  { id: 'info', name: '정보처리', at: [1, -2], kind: 'tower' },
-  { id: 'quality', name: '품질경영', at: [2, -2], kind: 'factory' },
-  { id: 'landscape', name: '조경', at: [2, -1], kind: 'wind' }
-];
