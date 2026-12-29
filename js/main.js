@@ -1,5 +1,5 @@
 // 진행: 마을 산책 → 가까운 자리의 장면과 입체 안내판 → 공부(설명) 또는 시험(4지선다)
-import { S1 } from './s1cfg.js';
+import { S1, S1S, s1loc } from './s1cfg.js';
 import { THREE, Stage, loads, file, sound, calm, noise, canvasTex } from './fx.js';
 import { Clay } from './clay.js';
 import { jojal } from './house.js';
@@ -309,6 +309,7 @@ $('#fpb').onclick = () => { save.fp = !save.fp; keep(); W.fp = save.fp; W.pitch 
 $('#snd').onclick = e => { sound.start(); sound.mute(sound.on); e.currentTarget.classList.toggle('off', !sound.on); };
 
 /* ---------- 시작 ---------- */
-$('#ltxt').textContent = '아침 공기를 채우는 중'; $('#fpb').textContent = save.fp ? '3인칭' : '1인칭'; dress(); WX.set('clear', true); await ST.r.compileAsync(W.scene, ST.cam); toHome(); W.snap = true; Object.assign(ST.shift, ST.focus);
+$('#ltxt').textContent = '아침 공기를 채우는 중'; $('#fpb').textContent = save.fp ? '3인칭' : '1인칭'; for (const p of T.places) if (p.s1 && S1S[p.qid] && BY[p.qid]) { const f = S1S[p.qid], L = s1loc(p); BY[p.qid].scene = K => f(K, L); }
+dress(); WX.set('clear', true); await ST.r.compileAsync(W.scene, ST.cam); toHome(); W.snap = true; Object.assign(ST.shift, ST.focus);
 self.__g = { ST, W, U, L, T, WX, SKIES, POOL, BY, advance, start: go, ask, answer, look, forward, enter, enterQ: enter, classSheet, enterClass, endClass, tiles, sit, stand, mapOpen, FOLLOW, pal, palAsk, palTap, stAt, S0, GEM, thQ, fieldQ, get les() { return les; }, leave, toHome, save, set auto(v) { save.auto = v; }, get act() { return act; }, get run() { return run; }, get cur() { return cur; }, get target() { return target; }, set sel(v) { sel = v; } };
 ST.r.setAnimationLoop(frame); $('#load')?.classList.add('off'); setTimeout(() => { $('#load')?.remove(); ready = true; }, 900);
