@@ -16,7 +16,7 @@ for n in sys.argv[sys.argv.index('--')+1:]:
     bpy.ops.wm.read_factory_settings(use_empty=True); sc=bpy.context.scene; sc.render.engine='CYCLES'; sc.cycles.device='CPU'; sc.cycles.samples=48
     w=bpy.data.worlds.new('w'); sc.world=w; w.light_settings.distance=1.6
     bpy.ops.import_scene.gltf(filepath=FX,merge_vertices=False); o=[x for x in bpy.data.objects if x.type=='MESH'][0]; me=o.data
-    if n!='base': bpy.ops.mesh.primitive_plane_add(size=60,location=(0,0,-.002))
+    if n!='base' and not n.startswith('h_'): bpy.ops.mesh.primitive_plane_add(size=60,location=(0,0,-.002))
     m=bpy.data.materials.new('m'); m.use_nodes=True; me.materials.clear(); me.materials.append(m)
     ao=me.color_attributes.new('ao','FLOAT_COLOR','POINT'); me.color_attributes.active_color=ao
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active=o
