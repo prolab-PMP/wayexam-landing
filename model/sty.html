@@ -1,0 +1,21 @@
+<!doctype html><meta charset=utf-8><style>html,body{margin:0;background:#000}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'; import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+const W = innerWidth, H = innerHeight, MODE = window.MODE || 0;
+const r = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true }); r.setPixelRatio(1); r.setSize(W, H); r.shadowMap.enabled = true; r.shadowMap.type = THREE.VSMShadowMap; document.body.append(r.domElement);
+const s = new THREE.Scene(); s.background = new THREE.Color(0xf3e3d2);
+s.add(new THREE.HemisphereLight(0xfff0dc, 0xeab78c, .85)); const sun = new THREE.DirectionalLight(0xffeccf, 3.0); sun.position.set(...(window.SUN || [-9.7, 12.3, 12.4])); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 1, far: 50 }); sun.shadow.bias = -.0006; sun.shadow.radius = 4; sun.shadow.blurSamples = 16; s.add(sun);
+const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8 }), flat = new THREE.MeshBasicMaterial({ vertexColors: true }), nrm = new THREE.MeshNormalMaterial();
+const L = new GLTFLoader(), lay = await (await fetch(window.LAY || 'layout.json')).json(); for (const [n, x, y, z, ry, sc] of lay) { const o = (await L.loadAsync('kit2/' + n + '.glb')).scene; o.position.set(x, y, z); o.rotation.y = ry; o.scale.set(...sc); o.traverse(m => { if (m.isMesh) { m.material = mat; m.castShadow = m.receiveShadow = true; } }); s.add(o); }
+const GC = new THREE.Color(.90, .77, .66), gp = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshStandardMaterial({ color: GC, roughness: .9 })); gp.rotation.x = -Math.PI / 2; gp.position.y = -.72; gp.receiveShadow = true; s.add(gp);
+const cam = new THREE.PerspectiveCamera(window.FOV || 52, W / H, .5, 300); cam.position.set(...window.CAM[0]); const T = new THREE.Vector3(...window.CAM[1]); cam.lookAt(T); cam.updateMatrixWorld();
+const dv = new THREE.Vector3(); cam.getWorldDirection(dv); const uH = new THREE.Vector3(cam.position.x + dv.x * 5000, -.72, cam.position.z + dv.z * 5000).project(cam).y * .5 + .5;
+const rt = () => new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4 }); const C = rt(), A = rt(), N = rt(); C.depthTexture = new THREE.DepthTexture(W, H); C.samples = 0;
+r.setRenderTarget(C); r.render(s, cam);
+s.background = GC; gp.visible = false; s.overrideMaterial = flat; r.setRenderTarget(A); r.render(s, cam);
+s.background = new THREE.Color(.5, .5, 1); gp.visible = true; s.overrideMaterial = nrm; r.setRenderTarget(N); r.render(s, cam); s.overrideMaterial = null; r.setRenderTarget(null);
+const fs = await (await fetch('sty.glsl')).text();
+const q = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: { tC: { value: C.texture }, tA: { value: A.texture }, tN: { value: N.texture }, tD: { value: C.depthTexture }, res: { value: new THREE.Vector2(W, H) }, near: { value: .5 }, far: { value: 300 }, uH: { value: uH }, mode: { value: MODE } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: fs }));
+q.render(r); const gl = r.getContext(); window.__err = gl.getError(); window.__done = 1;
+</script>
