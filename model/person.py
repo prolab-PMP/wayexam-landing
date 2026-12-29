@@ -115,7 +115,7 @@ def make(sp,out,lod=.62):
         part(lambda p:rbox(p,b0+[0,-.055*k,-.072],[.086*k,.068*k,.030],.024)+fold(p,.002),b0-.24,b0+[.24,.24,.1],420,(BAG,[([lambda v:b0[1]-.024*k-v[:,1],lambda v:v[:,1]-b0[1]+.014*k],BAG2)]),['Spine2'],r=.007)
         for s in (-1,1): part(lambda p:rbox(p,b0+[s*.122*k,-.06*k,.0],[.022,.060*k,.036],.02),b0-.24,b0+.24,180,BAG2,['Spine2'],r=.007)
         part(lambda p:np.sqrt((np.hypot(p[:,0]-b0[0],p[:,1]-b0[1]-.172*k)-.022)**2+(p[:,2]-b0[2]-.02)**2)-.0055,b0+[-.06,.10*k,-.05],b0+[.06,.24*k,.08],160,BAG2,['Spine2'],r=.004)
-        if sp.get('roll',1): part(lambda p:np.maximum(np.hypot(p[:,1]-b0[1]+.185*k,p[:,2]-b0[2]+.012)-.043,np.abs(p[:,0])-.135*k)-.004,b0-[.24,.30,.12],b0+[.24,-.08,.12],420,(HAT2,[([lambda v,q=q:q*.075*k-.011-v[:,0],lambda v,q=q:v[:,0]-q*.075*k-.011],BAG2) for q in (-1,1)]),['Spine1','Spine2'],r=.007)
+        if sp.get('roll',1): part(lambda p:np.maximum(np.hypot(p[:,1]-b0[1]+.185*k,p[:,2]-b0[2]+.012)-.043,np.abs(p[:,0])-.135*k)-.004,b0-[.24,.30,.12],b0+[.24,-.08,.12],420,(BLUSH,[([lambda v,q=q:q*.075*k-.011-v[:,0],lambda v,q=q:v[:,0]-q*.075*k-.011],BAG2) for q in (-1,1)]),['Spine1','Spine2'],r=.007)
         for s,sg in (('L',1),('R',-1)):        # 어깨끈
             ua=P[s+' UpperArm']; x=ua[0]*.60; pts=[b0+[x*.75-b0[0],.12*k,.055],P['Spine2']+[x,.150,-.075],P['Spine2']+[x,.168,-.01],P['Spine2']+[x*1.02,.120,.074],P['Spine2']+[x*1.04,.02,.112],P['Spine2']+[x*1.12,-.09,.092],P['Spine1']+[x*1.42,-.03,.03],b0+[x*.95,-.12*k,.05]]; pts=[np.asarray(p,float) for p in pts]
             # 몸 표면 바깥으로 민다

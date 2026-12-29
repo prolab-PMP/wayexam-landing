@@ -1,7 +1,7 @@
 # 얼굴 그림: 4칸 표정(뜸, 감음, 웃음, 말함) x 4가지 눈매
 from PIL import Image, ImageDraw, ImageFilter
 import numpy as np
-C=256; SS=4; N=C*SS
+C=512; SS=3; N=C*SS
 def bez(p,n=40):
     p=np.array(p,float); t=np.linspace(0,1,n)[:,None]; return ((1-t)**3*p[0]+3*(1-t)**2*t*p[1]+3*(1-t)*t*t*p[2]+t**3*p[3])
 def cell(style,ex):
@@ -43,4 +43,4 @@ for st in range(4):
 a=np.array(A); 
 # 투명한 곳 색 번짐 방지
 from scipy.ndimage import distance_transform_edt
-ix=distance_transform_edt(a[...,3]<8,return_distances=False,return_indices=True); b=a[ix[0],ix[1]]; b[...,3]=a[...,3]; Image.fromarray(b).save('../a/p/face.png',optimize=True)
+ix=distance_transform_edt(a[...,3]<8,return_distances=False,return_indices=True); b=a[ix[0],ix[1]]; b[...,3]=a[...,3]; Image.fromarray(b).save('/home/claude/game/a/p/face2.png',optimize=True)
