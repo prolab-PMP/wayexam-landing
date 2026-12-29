@@ -1,5 +1,5 @@
 // 산책하는 마을: 땅, 길, 건물, 숲, 공원, 공사장. 과목 구역의 자리(places)와 걷는 길(nodes)도 여기서 정한다.
-import { S1, lotD } from './s1cfg.js';
+import { S1, lotD, S1Q } from './s1cfg.js';
 import { Clay, clayMat } from './clay.js';
 import { SITE, GROUPS } from './theory.js';
 import { cottage, shopHouse, plaza, siteOffice, backdrop, viewHouse, PROP, bush, pot, WOOD } from './house.js';
@@ -275,5 +275,7 @@ export function buildTown(scene, U) {
     if (p.z > EDGE && ax <= EDGE) { if (ax < 4.6) { p.z = Math.min(p.z, 236); return; } if (ax < 6.8 && p.z > 123.5) { p.x = Math.sign(p.x) * (p.y > height(p.x, p.z) + .6 ? 4.55 : 6.8); return; } if (PIERS.some(r => p.x > r[0] && p.x < r[1] && p.z > r[2] && p.z < r[3]) && !(p.y < -.6)) return; let n = 0; while (height(p.x, p.z) < SEA - 1.05 && n++ < 80) p.z -= .15; return; }
     const r = roadAt(p.x, p.z), q = ROAD[r.k]; if (r.d < 14) { if (r.d > 2.7) { p.x = q.x + (p.x - q.x) / r.d * 2.7; p.z = q.z + (p.z - q.z) / r.d * 2.7; } return; } p.x = clamp(p.x, -EDGE, EDGE); p.z = Math.max(p.z, -EDGE); };
   const fine = []; for (const c of clays.values()) { if (c.A.p.length) scene.add(c.mesh(clM)); if (c.B.p.length) { const o = c.mesh(clM, false, c.B); scene.add(o); fine.push(o); } } const lod = (cam, lv) => { const D = [38, 58, 85][lv]; for (const o of fine) { const s = o.geometry.boundingSphere; o.visible = s.center.distanceTo(cam.position) < D + s.radius; } };
+  { const g = node('s1g', S1.x - 5.2, 10.2); let b = 0, bd = 1e9; nodes.forEach((n, i) => { if (i === g) return; const d = Math.hypot(n.x - nodes[g].x, n.z - nodes[g].z); if (d < bd) { bd = d; b = i; } }); link(g, b);
+    for (const [id, lx, ly, lz, sx, sz] of S1Q) { const p = places.find(q => q.qid === id); if (!p) continue; p.x = S1.x - lx; p.z = S1.z - lz; p.sx = S1.x - sx; p.sz = S1.z - sz; p.y = S1.y + ly + (ly ? 0 : .03); p.ry = Math.atan2(p.sx - p.x, p.sz - p.z); p.node = g; p.set = 's1'; p.s1 = true; } }
   return { lod, clM, coast, talks, water: waterAt, confine, nature, ads, M, solids, floors, solid, ground, places, nodes, N, near, route, jibs, hall, vista, hedge: trees.hedge, pots: trees.pots, pathD };
 }
