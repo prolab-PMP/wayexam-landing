@@ -30,40 +30,42 @@ p{margin:0}button{font:inherit;color:inherit;border:0;background:none;cursor:poi
 #bar{width:220px;height:6px;border-radius:3px;background:#ffffff80;overflow:hidden}#bar i{display:block;height:100%;width:0;background:#23483a}
 #top{position:fixed;inset:0 0 auto;padding:calc(10px + var(--t)) 14px 0;display:flex;gap:8px;align-items:center;z-index:3}
 #top h1{font-size:26px;flex:1;text-shadow:0 2px 12px #0b2436b0}
-#top button{width:48px;height:48px;background:#10293ac7;display:grid;place-items:center;flex:none}#top svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#top button.tx{width:auto;padding:0 12px;font-size:14px}#top .off path+path{display:none}
+#top button{width:46px;height:46px;min-height:46px;background:#10293a80;display:grid;place-items:center;flex:none}#top svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#top button.tx{width:auto;padding:0 11px;font-size:13.5px}#top .off path+path{display:none}
 .sheet,#pan{--paper:#0b1b26;--ink:#f6fafb;--sub:#b9cad2;--line:#ffffff30;--ok:#4be08e;--no:#ff8a72;color:var(--ink)}
-.sheet{background:linear-gradient(#143043e6,#0c1f2cee);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);border:1.5px solid #bfe9ff80;box-shadow:0 10px 34px #0a1c2a66;position:fixed;z-index:4;left:10px;right:10px;bottom:calc(10px + var(--b));border-radius:14px;padding:14px;display:grid;gap:12px;max-height:78vh;overflow-y:auto;transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .2s;transform-origin:50% 100%}
+.sheet{background:linear-gradient(#17354894,#0c1f2cb0);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);border:1px solid #ffffff66;box-shadow:0 10px 34px #0a1c2a66;position:fixed;z-index:4;left:10px;right:10px;bottom:calc(10px + var(--b));border-radius:14px;padding:14px;display:grid;gap:12px;max-height:78vh;overflow-y:auto;transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .2s;transform-origin:50% 100%}
 .sheet.out{transform:translateY(24px);opacity:0;pointer-events:none;visibility:hidden;transition:transform .2s,opacity .2s,visibility 0s .2s}
 #mapc h2,#shop h2,#quo h2,#duel h2{font-size:26px}#mapc p{color:var(--sub);font-size:15px}
 @media(min-width:900px){.sheet{left:auto;right:24px;bottom:24px;width:430px;max-height:calc(100vh - 48px)}}
-.tri{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px}.tri button{border:1.5px solid var(--line);font-weight:700;font-size:15px;line-height:1.25;min-height:56px;padding:6px;word-break:keep-all}.tri button.on{border-color:var(--vest);background:#d8f23a2e}.tri small{display:block;font-weight:500;font-size:14px;color:var(--sub)}
+.tri{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px}.tri button{border:1.5px solid var(--line);font-weight:700;font-size:15px;line-height:1.25;min-height:56px;padding:6px;word-break:keep-all}.tri button.on{border-color:var(--vest);background:#d8f23a2e}.tri.q4{grid-template-columns:repeat(4,minmax(0,1fr))}.tri small{display:block;font-weight:500;font-size:14px;color:var(--sub)}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.two>:only-child,.two>[hidden]~:last-child:nth-child(2){grid-column:1/-1}
 #zones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}#zones button{border:1.5px solid var(--line);min-height:46px;font-size:14px;line-height:1.25;font-weight:500;padding:4px 6px}#zones h3{grid-column:1/-1;font-size:14px;margin:0;color:var(--sub);font-weight:500}.four{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:7px}.four button{padding:0 4px;font-size:14px;line-height:1.2;min-height:46px}
-/* 공중에 뜬 입체 안내판 */
-#pan{position:fixed;left:0;top:0;z-index:2;width:min(316px,84vw);transform-style:preserve-3d;will-change:transform;pointer-events:auto;transition:opacity .35s}
-#pan.off{opacity:0;pointer-events:none}
-#pan i.d{position:absolute;inset:0;border-radius:16px;background:#0e2a3a;border:1.5px solid #6fb7d6}
-#pan .f{position:relative;border-radius:16px;padding:13px 15px 14px;background:linear-gradient(160deg,#1a4257f2,#0c2331f5);border:1.5px solid #d3f1ff;display:grid;gap:7px;box-shadow:inset 0 1px 0 #ffffff59,inset 0 0 26px #7fd6ff24}
-#pan .h{display:flex;justify-content:space-between;align-items:baseline;gap:10px}#pan .h b{font:400 23px/1.15 "Black Han Sans","IBM Plex Sans KR",sans-serif;color:#fff}#pan .h span{font-size:13.5px;color:var(--vest);white-space:nowrap}
-#pan p{font-size:16.5px;line-height:1.5;font-weight:500;word-break:keep-all}#pan .g{height:4px;border-radius:2px;background:#ffffff26;overflow:hidden}#pan .g i{display:block;height:100%;background:var(--vest);width:0}
-#pan .r{display:flex;gap:8px;justify-content:flex-end}#pan button{min-height:44px;padding:0 16px;font-weight:700;font-size:15px;border:1.5px solid #ffffff4d}#pan button.p{background:var(--vest);color:#171c22;border-color:var(--vest)}
-#qc{perspective:900px;background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:0 6px 10px;overflow:visible;max-height:none}
-#slab{position:relative;transform-style:preserve-3d;will-change:transform}#slab>i{position:absolute;inset:0;border-radius:16px;background:#0e2a3a;border:1.5px solid #6fb7d6}
-#slab>.f{position:relative;display:grid;gap:11px;max-height:62vh;overflow-y:auto;border-radius:16px;padding:12px 14px 14px;background:linear-gradient(165deg,#17394ceb,#0b202df2);border:1.5px solid #d3f1ff;box-shadow:inset 0 1px 0 #ffffff59,inset 0 0 26px #7fd6ff24}
-#hud{position:fixed;z-index:2;left:14px;right:14px;top:calc(66px + var(--t));display:flex;gap:8px;align-items:center;font-size:14px;pointer-events:none}#hud>*{background:#10293ac7;border-radius:18px;padding:6px 13px;min-height:34px;display:flex;align-items:center;gap:6px;white-space:nowrap}#hud b{font-weight:700}
+/* 장면 위에 뜨는 유리 말풍선 */
+#pan{position:fixed;left:0;top:0;z-index:2;width:min(296px,80vw);transform-style:preserve-3d;will-change:transform;pointer-events:auto;transition:opacity .35s;--tx:50%;text-shadow:0 1px 3px #061420d0;cursor:pointer}
+#pan.off{opacity:0;pointer-events:none}#pan.up{width:min(430px,calc(100vw - 20px));cursor:default}
+#pan .f,.gl{background:linear-gradient(165deg,#1b3a4c78,#0c202e8c);backdrop-filter:blur(9px) saturate(1.35);-webkit-backdrop-filter:blur(9px) saturate(1.35);border:1px solid #ffffff66}
+#pan .f{position:relative;border-radius:18px;padding:11px 14px 11px;display:grid;gap:5px;box-shadow:inset 0 1px 0 #ffffff80,0 6px 22px #06142040}
+#pan::after{content:"";position:absolute;left:var(--tx);bottom:-11px;width:22px;height:12px;margin-left:-11px;background:#12293899;clip-path:polygon(0 0,100% 0,50% 100%)}#pan.up::after{display:none}
+#pan .h{display:flex;align-items:baseline;gap:8px;padding-right:0}#pan .h b{font:400 18px/1.2 "Black Han Sans","IBM Plex Sans KR",sans-serif;color:#fff}#pan .h span{font-size:12.5px;color:#e6fa6a;white-space:nowrap}
+#pan p{font-size:14.5px;line-height:1.5;font-weight:500;word-break:keep-all}#pan.q p{font-size:15.5px;font-weight:700}#phy{font-size:12.5px;color:#bfe9ff}#pan .g{height:3px;border-radius:2px;background:#ffffff33;overflow:hidden}#pan .g i{display:block;height:100%;background:var(--vest);width:0}
+#pan .r{display:flex;gap:7px;justify-content:flex-end;margin-top:2px}#pan button{min-height:40px;padding:0 13px;font-weight:700;font-size:13.5px;border:1px solid #ffffff59;background:#ffffff14;text-shadow:inherit}#pan button.p{background:var(--vest);color:#171c22;border-color:var(--vest);text-shadow:none}
+#px{position:absolute;right:4px;top:3px;width:42px;min-height:42px!important;padding:0!important;border:0!important;background:none!important;font-size:20px!important}#pan.up .h{padding-right:40px}
+#wxp{position:fixed;z-index:4;right:14px;top:calc(110px + var(--t));border-radius:14px;padding:7px;display:grid;grid-template-columns:repeat(2,86px);gap:6px}#wxp button{min-height:44px;font-size:14px;font-weight:700;border:1px solid #ffffff40;text-shadow:0 1px 3px #061420}#wxp button.on{background:var(--vest);color:#171c22;text-shadow:none}
+#tip{position:fixed;z-index:2;left:0;right:0;bottom:calc(14px + var(--b));text-align:center;font-size:13px;text-shadow:0 1px 4px #000,0 0 10px #0008;pointer-events:none}
+#qc{background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:0;overflow:visible;max-height:none}
+#qc .f{display:grid;gap:9px;max-height:52vh;overflow-y:auto;border-radius:18px;padding:10px 12px 12px;text-shadow:0 1px 3px #061420d0}
+#hud{position:fixed;z-index:2;left:14px;right:14px;top:calc(66px + var(--t));display:flex;gap:8px;align-items:center;font-size:14px;pointer-events:none}#hud>*{background:#10293a80;border-radius:18px;padding:6px 13px;min-height:34px;display:flex;align-items:center;gap:6px;white-space:nowrap}#hud b{font-weight:700}
 #hz{overflow:hidden;text-overflow:ellipsis}#near svg{width:18px;height:18px;fill:var(--vest)}
 #joy{position:fixed;z-index:2;left:22px;bottom:calc(26px + var(--b));width:118px;height:118px;border-radius:50%;border:2px solid #ffffff99;background:#10293a40;pointer-events:none}#joy i{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px;border-radius:50%;background:#ffffffe0}
-#acts{position:fixed;z-index:3;right:16px;bottom:calc(30px + var(--b));display:grid;gap:8px}#acts button{background:#10293ad9;border:1.5px solid #bfe9ff80;font-weight:700;font-size:15px;padding:0 16px;min-height:50px;min-width:118px;box-shadow:0 4px 14px #0a1c2a55}#acts button.on{background:var(--vest);color:#171c22;border-color:var(--vest)}
+#acts{position:fixed;z-index:3;right:16px;bottom:calc(30px + var(--b));display:grid;gap:8px}#acts button{background:#10293a8c;border:1px solid #ffffff66;font-weight:700;font-size:14px;padding:0 14px;min-height:46px;min-width:108px;box-shadow:0 4px 14px #0a1c2a55}#acts button.on{background:var(--vest);color:#171c22;border-color:var(--vest)}
 #toast{position:fixed;z-index:3;left:50%;bottom:calc(168px + var(--b));width:max-content;transform:translateX(-50%);max-width:calc(100vw - 32px);text-align:center;font-size:15px;font-weight:700;background:#10293ae0;border-radius:18px;padding:8px 16px;opacity:0;transition:opacity .35s;pointer-events:none}#toast.on{opacity:1}
 #tag{display:flex;justify-content:space-between;align-items:center;color:var(--sub);font-size:14px;margin:-6px 0 -8px}#tag button{min-height:44px;padding:0 0 0 14px;font-size:14px;text-decoration:underline;text-underline-offset:3px}
-#qc h2{font:700 18px/1.45 "IBM Plex Sans KR","Noto Sans KR",sans-serif;word-break:keep-all}
-#opts{display:grid;gap:6px}#opts button{background:#ffffff12;display:grid;grid-template-columns:34px minmax(0,1fr);align-items:center;gap:10px;text-align:left;padding:7px 12px 7px 8px;border:1.5px solid var(--line);min-height:50px;font-size:16px;line-height:1.35;word-break:keep-all}
+#opts{display:grid;gap:6px}#opts button{background:#ffffff1a;display:grid;grid-template-columns:28px minmax(0,1fr);align-items:center;gap:8px;text-align:left;padding:5px 10px 5px 6px;border:1px solid #ffffff4d;min-height:46px;font-size:14.5px;line-height:1.35;word-break:keep-all}
 #opts button:active{background:#d8f23a33}#opts.pair{grid-template-columns:repeat(2,minmax(0,1fr))}#opts.pair.lock{grid-template-columns:none}
-#opts i{width:26px;height:36px;border:1.8px solid #bfe9ff;border-radius:13px;display:grid;place-items:center;font:700 14px/1 "IBM Plex Sans KR",sans-serif;color:#bfe9ff;margin:auto}
+#opts i{width:22px;height:30px;border:1.8px solid #bfe9ff;border-radius:13px;display:grid;place-items:center;font:700 14px/1 "IBM Plex Sans KR",sans-serif;color:#bfe9ff;margin:auto}
 #opts button.right{border-color:var(--ok);background:#3ddc8429}#opts button.right i{border-color:var(--ok);background:var(--ok);color:#0b1520}#opts button.wrong{border-color:var(--no);background:#ff746029}
 #opts.lock button{cursor:default}#opts.lock button:not(.right):not(.wrong){display:none}
-#why{display:grid;gap:10px;font-size:15.5px;line-height:1.55;word-break:keep-all}#why b{font-size:18px}#why.ok b{color:var(--ok)}#why.ng b{color:var(--no)}
+#why{display:grid;gap:8px;font-size:14.5px;line-height:1.55;word-break:keep-all}#why b{font-size:16px}#why.ok b{color:var(--ok)}#why.ng b{color:var(--no)}
 #shop{max-height:58vh}#shop p,#quo p,#duel p{font-size:15.5px;color:var(--sub)}#shop h3{font-size:15px;margin:4px 0 8px;display:flex;justify-content:space-between}#shop h3 small{font-weight:500;color:var(--sub);font-size:14px}
 .sw{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.sw button{background:var(--c);min-height:44px;border:1.5px solid #0002}.sw button.on{outline:3px solid var(--ink);outline-offset:2px}
 #stlv{display:flex;align-items:baseline;gap:10px}#stlv b{font:400 32px/1 "Black Han Sans",sans-serif}#stlv span{font-size:16px;color:var(--sub)}#stxp{height:8px;border-radius:4px;background:var(--line);overflow:hidden}#stxp i{display:block;height:100%;background:var(--vest)}#strad{width:100%;max-height:220px}#strad text{font:700 14px "IBM Plex Sans KR",sans-serif;fill:#f3f7fa}#stls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}#stls div{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding:7px 0;font-size:15px}#stls span{color:var(--sub)}#stw{font-size:15px;color:var(--sub)}
@@ -78,14 +80,14 @@ p{margin:0}button{font:inherit;color:inherit;border:0;background:none;cursor:poi
 <header id="top">
   <button id="mapb" aria-label="처음 화면으로" hidden><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></button>
   <h1 id="ttl">과락도 락(樂)</h1>
-  <button id="fpb" class="tx" hidden>1인칭</button>
+  <button id="wx" class="tx" aria-label="날씨 바꾸기" hidden>맑음</button><button id="fpb" class="tx" hidden>1인칭</button>
   <button id="qual" class="tx" aria-label="화질 바꾸기">화질 자동</button>
   <button id="snd" aria-label="소리 켜고 끄기"><svg viewBox="0 0 24 24"><path d="M4 10v4h3l5 4V6L7 10z"/><path d="M15.5 9a4 4 0 010 6M18 6.5a8 8 0 010 11"/></svg></button>
 </header>
 <div id="hud" hidden><span id="hz"></span><span id="near"><svg viewBox="0 0 24 24"><path d="M12 3l7 17-7-4-7 4z"/></svg><em style="font-style:normal"></em></span></div>
 <div id="joy" hidden><i></i></div><div id="toast" role="status"></div>
-<div id="acts" hidden><button id="auto" aria-pressed="false">자동 산책</button></div>
-<div id="pan" class="off" role="status"><i class="d" style="transform:translateZ(-16px)"></i><i class="d" style="transform:translateZ(-11px)"></i><i class="d" style="transform:translateZ(-6px)"></i><div class="f"><div class="h"><b></b><span></span></div><p></p><div class="g"><i></i></div><div class="r"><button id="pmore">가까이 보기</button><button id="pnext" class="p">다음</button></div></div></div>
+<div id="acts" hidden><button id="board" aria-pressed="false">보드 타기</button><button id="auto" aria-pressed="false">자동 산책</button></div><div id="wxp" class="gl" hidden></div><div id="tip" hidden>끌어서 돌리고, 두 손가락으로 당겨 보세요</div>
+<div id="pan" class="off" role="status"><div class="f"><div class="h"><b></b><span></span></div><p></p><div id="phy" hidden></div><div class="g"><i></i></div><div class="r"><button id="pmore">크게 보기</button><button id="pnext" class="p">다음</button></div></div><button id="px" aria-label="닫기" hidden>×</button></div>
 
 <section id="mapc" class="sheet out">
   <h2>산책하며 공부하기</h2>
@@ -95,9 +97,9 @@ p{margin:0}button{font:inherit;color:inherit;border:0;background:none;cursor:poi
   <div id="zones"></div>
   <div class="four"><button class="alt" id="stato">내 상태</button><button class="alt" id="shopo">꾸미기</button><button class="alt" id="freqo">출제 통계</button><button class="alt" id="duelo">도전장</button></div>
 </section>
-<section id="qc" class="sheet out" aria-live="polite"><div id="slab"><i style="transform:translateZ(-18px)"></i><i style="transform:translateZ(-12px)"></i><i style="transform:translateZ(-6px)"></i><div class="f">
-  <div id="tag"><span></span><button id="later">나중에 풀기</button></div><h2 id="q"></h2><div id="opts"></div>
-  <div id="why" hidden><b></b><p></p><button class="go" id="next">계속 걷기</button></div></div></div>
+<section id="qc" class="sheet out" aria-live="polite"><div class="f gl">
+  <div id="tag"><span></span><button id="later">나중에 풀기</button></div><div id="opts"></div>
+  <div id="why" hidden><b></b><p></p><button class="go" id="next">계속 걷기</button></div></div>
 </section>
 <section id="shop" class="sheet out"><h2>꾸미기</h2><div id="shopb"></div><button class="alt" id="shopx">돌아가기</button></section>
 <section id="stat" class="sheet out"><div id="stlv"></div><div id="stxp"><i></i></div><svg id="strad" viewBox="-22 0 344 204" role="img" aria-label="과목별 능력치"></svg><div id="stls"></div><p id="stw"></p><button class="alt" id="statq">풀이권과 요금제</button><button class="go" id="statx">닫기</button></section>

@@ -11,9 +11,9 @@ export const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const f = n => n.toFixed(4);
 
 /* ---------- 공기 색: 해 쪽은 노을빛으로 물든다 ---------- */
-const FOG_COLOR = `
+const FOG_COLOR = `uniform vec3 sunD;
 vec3 airColor(vec3 dir, vec3 base){
-  float s = max(dot(dir, vec3(${f(SUN.x)},${f(SUN.y)},${f(SUN.z)})), 0.);
+  float s = max(dot(dir, sunD), 0.);
   return base * (1. + .22*s) + vec3(.9,.72,.5) * (.10*pow(s,6.));
 }`;
 
@@ -24,19 +24,27 @@ class FogPass extends Pass {
     super(); this.cam = cam; this.U = U; this.k = scale; this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
     const vs = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy,1.,1.); }';
     this.m = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, 
-      uniforms: { ...U, inv: { value: new THREE.Matrix4() }, eye: { value: new THREE.Vector3() } }, vertexShader: vs,
+      uniforms: { ...U, sunD: { value: SUN }, inv: { value: new THREE.Matrix4() }, eye: { value: new THREE.Vector3() } }, vertexShader: vs,
       fragmentShader: `uniform sampler2D depth; uniform mat4 inv; uniform vec3 eye, air; uniform float thick; varying vec2 vUv; ${FOG_COLOR}
 void main(){                                         // 먼 곳이 하늘색으로 옅어지는 공기 원근. 낮은 곳일수록 짙다
   float z = texture2D(depth, vUv).r; vec4 q = inv * vec4(vUv*2.-1., z*2.-1., 1.); vec3 v = q.xyz/q.w - eye; float len = length(v); vec3 d = v/len; float T = 1.; vec3 C = vec3(0.);
   if (z < .99999) { float h = .022, y = max(eye.y, 0.), k = d.y*h; float a = exp(-y*h) * (abs(k*len) < .001 ? len : (1.-exp(-k*len))/k); T = exp(-max(a - 14., 0.) * thick); C = airColor(d, air) * (1.-T); }
   gl_FragColor = vec4(clamp(C,0.,60.), clamp(T,0.,1.)); }` });
-    this.c = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { a: { value: null }, b: { value: this.rt.texture } }, vertexShader: vs,
-      fragmentShader: 'uniform sampler2D a,b; varying vec2 vUv; void main(){ vec4 f = texture2D(b,vUv); vec3 c = texture2D(a,vUv).rgb; if (!(dot(c,vec3(1.)) >= 0. && dot(c,vec3(1.)) < 3000.)) c = vec3(0.); if (!(dot(f,vec4(1.)) >= 0. && dot(f,vec4(1.)) < 3000.)) f = vec4(0.,0.,0.,1.); gl_FragColor = vec4(min(c,60.)*f.a + min(f.rgb,60.), 1.); }' });
+    this.c = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { a: { value: null }, b: { value: this.rt.texture }, depth: U.depth2 = { value: null }, inv: this.m.uniforms.inv, eye: this.m.uniforms.eye, air: U.air, wet: U.wet, white: U.white, nz: U.noise, sunD: { value: SUN }, t: U.t }, vertexShader: vs,
+      fragmentShader: FOG_COLOR + `
+uniform sampler2D a,b,depth,nz; uniform mat4 inv; uniform vec3 eye, air; uniform float wet, white, t; varying vec2 vUv;
+void main(){ vec4 f = texture2D(b,vUv); vec3 c = texture2D(a,vUv).rgb; if (!(dot(c,vec3(1.)) >= 0. && dot(c,vec3(1.)) < 3000.)) c = vec3(0.);
+  if (wet + white > .02) {                           // 깊이에서 면의 방향을 되살려, 위를 보는 면에 눈을 쌓고 평평한 바닥을 적신다
+    float z = texture2D(depth, vUv).r; if (z < .99999) { vec4 q = inv * vec4(vUv*2.-1., z*2.-1., 1.); vec3 p = q.xyz/q.w, n = normalize(cross(dFdx(p), dFdy(p))), e = normalize(eye - p); if (dot(n,e) < 0.) n = -n; float far = length(eye-p);
+      float inside = step(-67.,p.x)*step(p.x,-25.)*step(-117.,p.z)*step(p.z,-25.)*step(p.y,7.4), open = (1.-inside) * step(-1.45, p.y); float g = texture2D(nz, p.xz*.09).r, l = dot(c, vec3(.3,.5,.2));
+      float sn = smoothstep(.30, .74, n.y + (g-.5)*.35 + white*.18) * open * white * smoothstep(.0,.35, white*1.2 - g*.4); c = mix(c, vec3(.86,.92,1.) * clamp(l*1.6 + .42, .40, 1.5), sn*.94);
+      float flatK = smoothstep(.93,.985,n.y) * open * (1.-smoothstep(.5,1.,p.y)) * (1.-smoothstep(70.,140.,far)), pud = smoothstep(.46,.60, texture2D(nz, p.xz*.031).g), w = wet*flatK; vec2 rp = (texture2D(nz, p.xz*.9 + t*.35).rg - .5) * .10; vec3 r = reflect(-e, normalize(vec3(rp.x*(1.-pud*.5), 1., rp.y*(1.-pud*.5)))); float fr = .05 + .95*pow(1.-max(dot(e, vec3(0.,1.,0.)),0.), 4.);
+      c = mix(c, c*.60, w*(.6+.4*pud)); c += airColor(r, air) * fr * w * mix(.30, .95, pud); } }`+' if (!(dot(f,vec4(1.)) >= 0. && dot(f,vec4(1.)) < 3000.)) f = vec4(0.,0.,0.,1.); gl_FragColor = vec4(min(c,60.)*f.a + min(f.rgb,60.), 1.); }' });
     this.q = new FullScreenQuad(this.m); this.needsSwap = true;
   }
   setSize(w, h) { this.rt.setSize(Math.ceil(w * this.k), Math.ceil(h * this.k)); }
   render(r, write, read) {
-    const u = this.m.uniforms; u.depth.value = read.depthTexture; u.inv.value.copy(this.cam.projectionMatrixInverse).premultiply(this.cam.matrixWorld); u.eye.value.copy(this.cam.position);
+    const u = this.m.uniforms; u.depth.value = this.U.depth2.value = read.depthTexture; u.inv.value.copy(this.cam.projectionMatrixInverse).premultiply(this.cam.matrixWorld); u.eye.value.copy(this.cam.position);
     this.q.material = this.m; r.setRenderTarget(this.rt); this.q.render(r);
     this.c.uniforms.a.value = read.texture; this.q.material = this.c; r.setRenderTarget(write); this.q.render(r);
     if (this.glow) { this.U.depth.value = read.depthTexture; const a = r.autoClear; r.autoClear = false; r.render(this.glow, this.cam); r.autoClear = a; }   // 표지 빛은 안개를 뚫고 보인다
@@ -105,7 +113,7 @@ export class Stage {
     this.comp?.dispose(); this.passes?.forEach(p => p.dispose?.());
     this.comp = new EffectComposer(this.r, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: lv ? 4 : 0, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) }));
     this.rp = new RenderPass(this.scene || this.empty, this.cam); this.passes = [this.rp];
-    this.passes.push(this.fogP = new FogPass(this.cam, this.fogU, [12, 16, 26][lv], lv > 1 ? .75 : .5));
+    this.passes.push(this.fogP = new FogPass(this.cam, this.fogU, [12, 16, 26][lv], 1));
     this.fogP.glow = this.glow;
     this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .5, .65, 1.0);
     const keep = this.grade?.uniforms;
@@ -147,6 +155,15 @@ export class Stage {
   }
 }
 
+/* 움직이지 않는 물체를 재질과 구역(64m)별로 합쳐 그리는 횟수를 줄인다 */
+export function fuse(scene) {
+  const by = new Map(), kill = [], tv = new THREE.Vector3(); scene.updateMatrixWorld(true);
+  const ok = o => o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !o.userData.dyn && o.frustumCulled && !o.renderOrder && o.geometry.attributes.position.count < 6000 && o.geometry.attributes.normal && o.geometry.attributes.uv && !o.geometry.attributes.gw && !o.geometry.attributes.color && !o.geometry.isInstancedBufferGeometry;
+  const take = o => { const G = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, W = o.matrixWorld, nm = new THREE.Matrix3().getNormalMatrix(W), fl = W.determinant() < 0, A = G.attributes, L = Array.isArray(o.material) ? G.groups.map(g => [o.material[g.materialIndex], g.start, g.count]) : [[o.material, 0, A.position.count]]; for (const [m, s, n] of L) { if (!n) continue; tv.setFromMatrixPosition(W); const k = [m.uuid, Math.floor(tv.x / 64), Math.floor(tv.z / 64), o.castShadow, o.receiveShadow].join(); if (!by.has(k)) by.set(k, { m, p: [], n: [], u: [], c: o.castShadow, r: o.receiveShadow }); const b = by.get(k); for (let i = 0; i < n; i++) { const j = s + (fl ? i - i % 3 + [0, 2, 1][i % 3] : i); tv.fromBufferAttribute(A.position, j).applyMatrix4(W); b.p.push(tv.x, tv.y, tv.z); tv.fromBufferAttribute(A.normal, j).applyMatrix3(nm).normalize(); b.n.push(tv.x, tv.y, tv.z); b.u.push(A.uv.getX(j), A.uv.getY(j)); } } };
+  for (const c of [...scene.children]) { if (c.userData.dyn) continue; if (c.isGroup) { if (!c.userData.still) continue; const l = []; let all = true; c.traverse(o => { if (o.isMesh) ok(o) && !o.material.transparent ? l.push(o) : all = false; }); l.forEach(take); if (all) kill.push(c); else l.forEach(o => kill.push(o)); } else if (ok(c) && ![].concat(c.material).some(m => m.transparent)) { take(c); kill.push(c); } }
+  kill.forEach(o => o.removeFromParent()); for (const b of by.values()) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2)); const o = new THREE.Mesh(g, b.m); o.castShadow = b.c; o.receiveShadow = b.r; scene.add(o); }
+}
+
 /* ---------- 불러오기 ---------- */
 export const loads = new THREE.LoadingManager();
 const texL = new THREE.TextureLoader(loads);
@@ -180,19 +197,21 @@ export const noise = (() => {
 
 /* ---------- 하늘 ---------- */
 export const SUN_U = .594;                          // 하늘 사진에서 해가 있는 가로 위치
-export function sky(fogColor, power = 1) {
+export function sky(fogColor, power = 1, cum = null) {
   const az = Math.atan2(SUN.z, SUN.x) / (2 * Math.PI) + .5;
   const m = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, 
-    uniforms: { map: { value: tex('sky.jpg', true) }, base: { value: fogColor }, power: { value: power } },
+    uniforms: { cum: { value: cum }, t: { value: 0 }, sunD: { value: SUN }, mixk: { value: 0 }, top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, map: { value: tex('sky.jpg', true) }, base: { value: fogColor }, power: { value: power } },
     vertexShader: 'varying vec3 d; void main(){ d = position; vec4 p = projectionMatrix * mat4(mat3(modelViewMatrix)) * vec4(position,1.); gl_Position = p.xyww; }',
-    fragmentShader: `uniform sampler2D map; uniform vec3 base; uniform float power; varying vec3 d; ${FOG_COLOR}
+    fragmentShader: `uniform sampler2D map, cum; uniform vec3 base; uniform float power, mixk, t; uniform vec3 top, hor; varying vec3 d; ${FOG_COLOR}
 void main(){ vec3 n = normalize(d); float u = atan(n.z, n.x) / 6.2831853 + .5; u = fract(u - ${f(az)} + ${f(SUN_U)});
   float v = acos(clamp(n.y,-1.,1.)) / 3.14159265 * (2048./1200.);
   vec3 c = textureGrad(map, vec2(u, 1. - min(v,.995)), vec2(0.), vec2(0.)).rgb; c = c*c*.85 + c*.62 + vec3(.02,.035,.05);
-  float s = max(dot(n, vec3(${f(SUN.x)},${f(SUN.y)},${f(SUN.z)})), 0.);
-  c += vec3(1.,.93,.8) * (pow(s,1600.)*14. + pow(s,60.)*.25);
-  c = mix(airColor(n, base), c, smoothstep(-.005, .16, n.y));
+  vec3 bl = mix(vec3(.24,.62,1.2), vec3(.006,.080,.62), pow(smoothstep(-.02, .58, n.y), .60)); { float el = asin(clamp(n.y,-1.,1.)) / .92, h = el + .0586; vec4 q = textureGrad(cum, vec2(fract(atan(n.z, n.x) / 6.2831853 + .5 + t*.00045), clamp(h / 1.0586, 0., 1.)), vec2(0.), vec2(0.)); bl = mix(bl, q.rgb*vec3(1.42,1.42,1.45), q.a * step(h, 1.05) * smoothstep(-.03,.0,el)); }
+  float s = max(dot(n, sunD), 0.), low = 1. - smoothstep(.25,.6,sunD.y); vec3 warm = mix(vec3(1.,.93,.8), vec3(1.,.80,.52), low);
+  float ph = dot(c, vec3(.33)); c = mix(bl, c, smoothstep(.0,.25,mixk)); c += (1.-mixk) * warm * (pow(s,1600.)*14. + pow(s,60.)*.25);
+  if (mixk > .01) { float cl = ph; vec3 g = mix(hor, top, pow(smoothstep(-.02, .75, n.y), .7)); g *= .86 + .30*smoothstep(.25,1.1,cl); g += low * warm * (pow(s,900.)*9. + pow(s,90.)*.9 + pow(s,9.)*.28); c = mix(c, g, mixk); }
+  c = mix(airColor(n, base), c, max(smoothstep(-.005, .16, n.y), (1.-mixk)*smoothstep(-.012,.004,n.y)));
   gl_FragColor = vec4(c * power, 1.); }`
   });
   const o = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), m); o.frustumCulled = false; o.renderOrder = -10; return o;
